@@ -1,15 +1,110 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// Esquema do banco da Ar Livre. Documentação: https://pris.ly/d/prisma-schema
 
 generator client {
-  provider = "prisma-client-js"
-  output   = "../src/generated/prisma"
+  provider   = "prisma-client-js"
+  engineType = "client" // sem motor binário: usa o adaptador do driver (ver src/server/db.ts)
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // conexão com pooler (uso do site)
+  directUrl = env("DIRECT_URL") // conexão direta (migrations)
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+}
+
+enum AuthorRole {
+  AUTHOR
+  ORGANIZER
+}
+
+/// Quem pode entrar no painel. Cadastro fechado: só entra quem estiver aqui.
+model User {
+  id          String   @id @default(cuid())
+  githubId    String   @unique // ID numérico do GitHub (não muda, ao contrário do @usuario)
+  githubLogin String? // só para exibição
+  name        String?
+  role        Role     @default(EDITOR)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model Collection {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique // aparece na URL: /colecoes/<slug>
+  title       String
+  description String   @db.Text
+  sortOrder   Int      @default(0)
+  books       Book[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Author {
+  id        Int          @id @default(autoincrement())
+  name      String       @unique
+  bio       String?      @db.Text
+  photo     String? // caminho (/img/x.jpg) ou URL
+  featured  Boolean      @default(false) // aparece na página "Autores"
+  sortOrder Int          @default(0)
+  books     BookAuthor[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model Book {
+  id           Int          @id @default(autoincrement())
+  title        String
+  description  String       @db.Text
+  year         Int
+  pages        Int?
+  priceCents   Int? // R$ 60,00 => 6000
+  coverImage   String // caminho (/img/x.jpg) ou URL
+  buyUrl       String?
+  whatsappUrl  String?
+  soldOut      Boolean      @default(false)
+  published    Boolean      @default(true) // false = escondido do site, sem apagar
+  collectionId Int
+  collection   Collection   @relation(fields: [collectionId], references: [id], onDelete: Restrict)
+  authors      BookAuthor[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([collectionId])
+  @@index([published])
+}
+
+/// Um livro pode ter vários autores/organizadores.
+model BookAuthor {
+  bookId   Int
+  authorId Int
+  role     AuthorRole @default(AUTHOR)
+  position Int        @default(0) // ordem de exibição
+  book     Book       @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  author   Author     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@id([bookId, authorId])
+  @@index([authorId])
+}
+
+/// Notícias, resenhas e artigos.
+model Article {
+  id          Int      @id @default(autoincrement())
+  title       String
+  subtitle    String?
+  authorName  String? // autor do texto (resenhista); texto livre
+  sections    Json // [{ texto, img?, legenda? }]
+  closingText String?  @db.Text
+  externalUrl String?
+  inMagazine  Boolean  @default(false) // aparece em "Revista Ar Livre"
+  thumbnail   String
+  published   Boolean  @default(true)
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([published, publishedAt])
 }

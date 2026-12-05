@@ -11,3 +11,6 @@ build/
 # Vercel e sistema
 .vercel
 .DS_Store
+
+# build do TypeScript
+*.tsbuildinfo
