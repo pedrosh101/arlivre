@@ -102,7 +102,7 @@ function Autores() {
                 textAnchor="middle"
                 alignmentBaseline="middle"
                 fill="white"
-                fontSize="15px"
+                fontSize="16px"
                 fontWeight="bold"
                 className="cursor-pointer font-agrandir tracking-wider"
                 onClick={() => handleAuthorClick(author)}
