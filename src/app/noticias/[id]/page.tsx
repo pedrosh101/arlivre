@@ -1,10 +1,25 @@
 import Image from "next/image";
-import { noticias } from "../../data/noticias";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getPublishedArticle, listPublishedArticleIds } from "@/server/services/articles";
+import { parseId } from "@/server/services/ids";
+
+// Páginas são geradas uma vez e atualizadas a cada hora; o painel (etapas 5-6)
+// vai forçar a atualização imediata ao salvar.
+export const revalidate = 3600;
+
+// Pré-gera no build as páginas que já existem; as criadas depois são geradas
+// na primeira visita (dynamicParams) e ficam em cache.
+export async function generateStaticParams() {
+  const ids = await listPublishedArticleIds();
+  return ids.map((id) => ({ id: String(id) }));
+}
 
 const Noticia = async ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
-  const noticia = noticias.find((proj: any) => proj.id.toString() === id);
+  const articleId = parseId(id);
+  const noticia = articleId === null ? null : await getPublishedArticle(articleId);
+  if (!noticia) notFound();
 
   return (
     <>

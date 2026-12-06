@@ -1,5 +1,5 @@
 // Dados originais da página "Autores" (congelados para o seed inicial).
-// Depois da etapa 2 a página lê do banco e este arquivo só serve de histórico.
+// Desde a etapa 2 o site lê do banco; estes arquivos só alimentam o seed inicial.
 
 export const featuredAuthorNames = [
   "Ciro Lubliner",

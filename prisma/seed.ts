@@ -1,5 +1,5 @@
 /**
- * Importa para o banco o conteúdo que hoje está em src/app/data.
+ * Importa para o banco o conteúdo dos arquivos em prisma/seed-data (os dados originais do site).
  * É idempotente: pode rodar de novo sem duplicar nada.
  *
  *   npm run db:seed
@@ -7,9 +7,9 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
-import { colecoes } from "../src/app/data/colecao";
-import { noticias } from "../src/app/data/noticias";
-import { projects } from "../src/app/data/projects";
+import { colecoes } from "./seed-data/colecao";
+import { noticias } from "./seed-data/noticias";
+import { projects } from "./seed-data/projects";
 import { parsePriceToCents } from "../src/lib/format";
 import { articleSchema } from "../src/lib/validations/article";
 import { authorSchema } from "../src/lib/validations/author";

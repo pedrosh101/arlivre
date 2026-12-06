@@ -1,9 +1,18 @@
 import Card from "./components/card";
 import News from "./components/news";
-import { projects } from "./data/projects";
-import { noticias } from "./data/noticias";
+import { listPublishedArticles } from "@/server/services/articles";
+import { listPublishedBooks } from "@/server/services/books";
 
-export default function Home() {
+// Páginas são geradas uma vez e atualizadas a cada hora; o painel (etapas 5-6)
+// vai forçar a atualização imediata ao salvar.
+export const revalidate = 3600;
+
+export default async function Home() {
+  const [livros, noticias] = await Promise.all([
+    listPublishedBooks(),
+    listPublishedArticles(),
+  ]);
+
   return (
     <div
       className="flex flex-col sm:flex-row w-full sm:p-4 px-3 pt-4 sm:space-x-4 bg-cover bg-no-repeat bg-top"
@@ -27,7 +36,7 @@ export default function Home() {
         <h1 className="block lg:hidden text-2xl text-black rounded-md p-2 w-fit">
           Livros
         </h1>
-        {[...projects].reverse().map((livro) => (
+        {livros.map((livro) => (
           <Card key={livro.id} project={livro} />
         ))}
       </div>

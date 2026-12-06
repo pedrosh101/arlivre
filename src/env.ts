@@ -2,23 +2,34 @@ import { z } from "zod";
 
 /**
  * Valida as variáveis de ambiente do servidor.
- * Se algo estiver faltando, o erro diz exatamente o quê.
+ * Se algo estiver errado, o erro diz exatamente o quê.
+ *
+ * Variável vazia no .env (ex.: NEXTAUTH_SECRET=) conta como "não definida".
  */
+const emptyAsUndefined = (v: unknown) =>
+  typeof v === "string" && v.trim() === "" ? undefined : v;
+
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess(emptyAsUndefined, schema.optional());
+
 const postgresUrl = z
-  .string({ error: "variável não definida" })
+  .string({ error: "variável não definida (ou vazia)" })
   .refine(
     (v) => /^postgres(ql)?:\/\//.test(v),
     "deve começar com postgresql://",
   );
 
 const schema = z.object({
-  DATABASE_URL: postgresUrl,
-  DIRECT_URL: postgresUrl.optional(),
-  // Usadas a partir da etapa 3 (login):
-  NEXTAUTH_SECRET: z.string().min(32).optional(),
-  NEXTAUTH_URL: z.url().optional(),
-  GITHUB_ID: z.string().min(1).optional(),
-  GITHUB_SECRET: z.string().min(1).optional(),
+  DATABASE_URL: z.preprocess(
+    emptyAsUndefined,
+    postgresUrl,
+  ),
+  DIRECT_URL: optional(postgresUrl),
+  // Usadas a partir da etapa 3 (login). Podem ficar vazias até lá.
+  NEXTAUTH_SECRET: optional(z.string().min(32, "precisa ter pelo menos 32 caracteres")),
+  NEXTAUTH_URL: optional(z.url()),
+  GITHUB_ID: optional(z.string().min(1)),
+  GITHUB_SECRET: optional(z.string().min(1)),
 });
 
 function parseEnv() {

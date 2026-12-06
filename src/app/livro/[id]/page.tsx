@@ -1,7 +1,20 @@
 import Image from "next/image";
-import { projects } from "../../data/projects";
+import { notFound } from "next/navigation";
+import { getPublishedBook, listPublishedBookIds } from "@/server/services/books";
+import { parseId } from "@/server/services/ids";
 
 import Link from "next/link";
+
+// Páginas são geradas uma vez e atualizadas a cada hora; o painel (etapas 5-6)
+// vai forçar a atualização imediata ao salvar.
+export const revalidate = 3600;
+
+// Pré-gera no build as páginas que já existem; as criadas depois são geradas
+// na primeira visita (dynamicParams) e ficam em cache.
+export async function generateStaticParams() {
+  const ids = await listPublishedBookIds();
+  return ids.map((id) => ({ id: String(id) }));
+}
 
 const italicizeWords = (text: string) => {
   return text
@@ -12,7 +25,9 @@ const italicizeWords = (text: string) => {
 
 const Livro = async ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
-  const livro = projects.find((proj: any) => proj.id.toString() === id);
+  const bookId = parseId(id);
+  const livro = bookId === null ? null : await getPublishedBook(bookId);
+  if (!livro) notFound();
 
   return (
     <>
@@ -23,7 +38,7 @@ const Livro = async ({ params }: { params: Promise<{ id: string }> }) => {
             <div className="flex sm:w-2/5 sm:h-full h-72 sm:mb-0 mb-8">
               <div className="relative w-96">
                 <Image
-                  src={livro?.img!}
+                  src={livro.img}
                   alt="img"
                   fill
                   sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
@@ -57,11 +72,13 @@ const Livro = async ({ params }: { params: Promise<{ id: string }> }) => {
                 </a>
               )}
 
-              <a href={livro?.whats} target="_blank">
-                <button className="bg-clr1 hover:bg-pink-400 text-black py-2 px-4 rounded-sm w-fit shadow-md">
-                  Adquirir via WhatsApp
-                </button>
-              </a>
+              {livro.whats && (
+                <a href={livro.whats} target="_blank">
+                  <button className="bg-clr1 hover:bg-pink-400 text-black py-2 px-4 rounded-sm w-fit shadow-md">
+                    Adquirir via WhatsApp
+                  </button>
+                </a>
+              )}
               </div>
             </div>
           </div>

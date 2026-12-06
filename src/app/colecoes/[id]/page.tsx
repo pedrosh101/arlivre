@@ -1,14 +1,25 @@
 import Image from "next/image";
 import Link from "next/link";
-import { colecoes } from "../../data/colecao";
-import { projects } from "../../data/projects";
+import { notFound } from "next/navigation";
+import { listPublishedBooksByCollection } from "@/server/services/books";
+import { getCollectionBySlug, listCollectionSlugs } from "@/server/services/collections";
+
+// Páginas são geradas uma vez e atualizadas a cada hora; o painel (etapas 5-6)
+// vai forçar a atualização imediata ao salvar.
+export const revalidate = 3600;
+
+// Pré-gera no build as páginas que já existem; as criadas depois são geradas
+// na primeira visita (dynamicParams) e ficam em cache.
+export async function generateStaticParams() {
+  const slugs = await listCollectionSlugs();
+  return slugs.map((slug) => ({ id: String(slug) }));
+}
 
 const Colecoes = async ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
-  const colecao = colecoes.find((item) => item.caminho === id);
-  const correspondentes = projects.filter(
-    (project) => project.categorylink === id,
-  );
+  const colecao = await getCollectionBySlug(id);
+  if (!colecao) notFound();
+  const correspondentes = await listPublishedBooksByCollection(id);
 
   return (
     <>

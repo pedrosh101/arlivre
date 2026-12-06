@@ -1,39 +1,53 @@
+// Formatos usados pelas páginas e componentes. Os serviços em
+// src/server/services convertem as linhas do banco para estes formatos.
 
 export interface Section {
-    texto: string; 
-    img?: string; 
-    legenda?: string; 
-};
+  texto: string;
+  img?: string;
+  legenda?: string;
+}
 
 export interface News {
-    id: number;
-    title: string;
-    author?: string;
-    subt?: string;
-    endtxt?: string;
-    sections: Section[];
-    miniatureImg: string;
-};
+  id: number;
+  title: string;
+  author?: string;
+  subt?: string;
+  endtxt?: string;
+  link?: string;
+  revista?: boolean;
+  sections: Section[];
+  miniatureImg: string;
+}
 
 export interface ProjectCardProps {
-    new: News;
+  new: News;
 }
 
 export interface AuthorInfo {
-    [key: string]: {
-      name: string;
-      text: string;
-      image: string;
-    };
+  [key: string]: {
+    name: string;
+    text: string;
+    image: string;
+  };
 }
 
 export interface Project {
-    id: number;
-    title: string;
-    description: string;
-    category: string;
-    categorylink: string;
-    img: string;
-    ano: string;
-    price: string;
+  id: number;
+  title: string;
+  author: string;
+  description: string;
+  category: string;
+  categorylink: string;
+  img: string;
+  ano: string;
+  pag: string;
+  price: string;
+  buy: string;
+  whats: string;
+}
+
+export interface CollectionView {
+  slug: string;
+  title: string;
+  texto: string;
 }
