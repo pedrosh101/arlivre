@@ -25,11 +25,16 @@ const schema = z.object({
     postgresUrl,
   ),
   DIRECT_URL: optional(postgresUrl),
-  // Usadas a partir da etapa 3 (login). Podem ficar vazias até lá.
-  NEXTAUTH_SECRET: optional(z.string().min(32, "precisa ter pelo menos 32 caracteres")),
+  // Segredo que assina o cookie de login. Gere com:
+  //   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+  NEXTAUTH_SECRET: z.preprocess(
+    emptyAsUndefined,
+    z
+      .string({ error: "variável não definida (ou vazia)" })
+      .min(32, "precisa ter pelo menos 32 caracteres"),
+  ),
+  // Endereço do site (http://localhost:3000 em desenvolvimento).
   NEXTAUTH_URL: optional(z.url()),
-  GITHUB_ID: optional(z.string().min(1)),
-  GITHUB_SECRET: optional(z.string().min(1)),
 });
 
 function parseEnv() {

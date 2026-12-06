@@ -21,15 +21,21 @@ enum AuthorRole {
   ORGANIZER
 }
 
-/// Quem pode entrar no painel. Cadastro fechado: só entra quem estiver aqui.
+/// Quem pode entrar no painel. Não há cadastro público: o(s) usuário(s) são
+/// criados por `npm run admin:set-password`.
 model User {
-  id          String   @id @default(cuid())
-  githubId    String   @unique // ID numérico do GitHub (não muda, ao contrário do @usuario)
-  githubLogin String? // só para exibição
-  name        String?
-  role        Role     @default(EDITOR)
-  active      Boolean  @default(true)
-  createdAt   DateTime @default(now())
+  id             String    @id @default(cuid())
+  email          String    @unique
+  name           String?
+  passwordHash   String // hash bcrypt; a senha em si nunca é guardada
+  role           Role      @default(EDITOR)
+  active         Boolean   @default(true)
+  sessionVersion Int       @default(0) // sobe ao trocar a senha: derruba as sessões antigas
+  failedLogins   Int       @default(0) // tentativas erradas seguidas
+  lockedUntil    DateTime? // bloqueio temporário após muitas tentativas
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 }
 
 model Collection {
