@@ -43,6 +43,7 @@ const Colecoes = async ({ params }: { params: Promise<{ id: string }> }) => {
                         src={project.img}
                         alt={`Image ${project.id}`}
                         fill
+                        sizes="(max-width: 768px) 50vw, 25vw"
                         className="object-contain transition-opacity duration-700"
                       />
                     </Link>

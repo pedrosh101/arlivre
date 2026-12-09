@@ -18,6 +18,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Link href="/admin" className="font-semibold hover:text-clr1">
               Painel
             </Link>
+            <Link href="/admin/imagens" className="hover:text-clr1">
+              Imagens
+            </Link>
             <Link href="/admin/senha" className="hover:text-clr1">
               Alterar senha
             </Link>

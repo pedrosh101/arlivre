@@ -19,6 +19,15 @@ const postgresUrl = z
     "deve começar com postgresql://",
   );
 
+// cloudinary://CHAVE:SEGREDO@NOME_DA_CONTA (a "API environment variable" do painel do Cloudinary).
+const cloudinaryUrl = z
+  .string()
+  .refine(
+    (v) => /^cloudinary:\/\/[^:@/\s]+:[^:@/\s]+@[A-Za-z0-9_-]+$/.test(v),
+    // Não repete o valor na mensagem: ele contém o segredo.
+    "formato inválido; deve ser cloudinary://CHAVE:SEGREDO@NOME_DA_CONTA",
+  );
+
 const schema = z.object({
   DATABASE_URL: z.preprocess(
     emptyAsUndefined,
@@ -35,6 +44,9 @@ const schema = z.object({
   ),
   // Endereço do site (http://localhost:3000 em desenvolvimento).
   NEXTAUTH_URL: optional(z.url()),
+  // Credenciais do Cloudinary (imagens). Contém um SEGREDO: nunca commitar.
+  // Opcional para o site público funcionar sem ela; o upload do painel exige.
+  CLOUDINARY_URL: optional(cloudinaryUrl),
 });
 
 function parseEnv() {

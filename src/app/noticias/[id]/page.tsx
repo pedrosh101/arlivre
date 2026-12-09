@@ -43,6 +43,7 @@ const Noticia = async ({ params }: { params: Promise<{ id: string }> }) => {
                         src={section.img}
                         alt={section.legenda || "Imagem"}
                         fill
+                        sizes="(max-width: 768px) 100vw, 768px"
                         className="object-contain"
                       />
                     </div>

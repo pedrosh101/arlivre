@@ -14,6 +14,7 @@ const ArLivre = () => {
               src={Logo}
               alt="img"
               fill
+              sizes="256px"
               className="object-cover sm:object-top rounded-sm"
             />
           </div>

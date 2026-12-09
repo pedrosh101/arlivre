@@ -81,6 +81,7 @@ function AuthorsClient({ authorInfo }: { authorInfo: AuthorInfo }) {
                     src={authorInfo[selectedAuthor].image}
                     alt={selectedAuthor}
                     fill
+                    sizes="256px"
                     className="object-cover"
                   />
                 </div>
