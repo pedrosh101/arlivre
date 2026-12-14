@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
+import type { UploadApiResponse } from "cloudinary";
 import { env } from "@/env";
+import { parseCloudinaryUrl, type CloudinaryCredentials } from "./cloudinary-url";
 
 /** Pasta das imagens do site dentro da conta do Cloudinary. */
 export const FOLDER = "arlivre";
@@ -16,28 +17,39 @@ export class ImageStoreError extends Error {
   }
 }
 
-type Credentials = { cloudName: string; apiKey: string; apiSecret: string };
-
-function credentials(): Credentials {
+function credentials(): CloudinaryCredentials {
   const raw = env.CLOUDINARY_URL;
   if (!raw) {
     throw new ImageStoreError("O Cloudinary não está configurado (falta CLOUDINARY_URL no .env).", "not_configured");
   }
-  const m = /^cloudinary:\/\/([^:@/\s]+):([^:@/\s]+)@([A-Za-z0-9_-]+)$/.exec(raw)!;
-  return { apiKey: m[1], apiSecret: m[2], cloudName: m[3] };
+  const parsed = parseCloudinaryUrl(raw);
+  if (!parsed.ok) {
+    // A mensagem diz o que corrigir, sem repetir o valor (ele contém o segredo).
+    throw new ImageStoreError(`CLOUDINARY_URL no .env está inválida: ${parsed.problem}.`, "not_configured");
+  }
+  return parsed.credentials;
 }
 
-/** Nome da conta, ou null se o Cloudinary não estiver configurado. */
+/** Nome da conta, ou null se não estiver configurado ou estiver inválido. */
 export function getCloudName(): string | null {
-  return env.CLOUDINARY_URL ? credentials().cloudName : null;
+  const raw = env.CLOUDINARY_URL;
+  if (!raw) return null;
+  const parsed = parseCloudinaryUrl(raw);
+  return parsed.ok ? parsed.credentials.cloudName : null;
 }
 
 export function isConfigured(): boolean {
   return Boolean(env.CLOUDINARY_URL);
 }
 
-function client() {
+/**
+ * O SDK é importado só aqui, depois que o nosso parser aprovou CLOUDINARY_URL: ao ser
+ * carregado ele mesmo lê essa variável e LANÇA erro se ela estiver malformada, o que
+ * derrubaria qualquer tela que importasse este arquivo.
+ */
+async function client() {
   const c = credentials();
+  const { v2: cloudinary } = await import("cloudinary");
   cloudinary.config({
     cloud_name: c.cloudName,
     api_key: c.apiKey,
@@ -100,8 +112,9 @@ function toStored(r: {
 /** Envia uma imagem já processada (WebP). O nome é aleatório: não vaza o nome do arquivo original. */
 export async function uploadImage(buffer: Buffer): Promise<StoredImage> {
   try {
+    const sdk = await client();
     const result = await new Promise<UploadApiResponse>((resolve, reject) => {
-      const stream = client().uploader.upload_stream(
+      const stream = sdk.uploader.upload_stream(
         {
           folder: FOLDER,
           public_id: randomUUID(),
@@ -125,7 +138,7 @@ export type ImagePage = { images: StoredImage[]; nextCursor?: string };
 /** Lista as imagens da pasta do site, as mais novas primeiro. */
 export async function listImages(cursor?: string): Promise<ImagePage> {
   try {
-    const res = await client().api.resources({
+    const res = await (await client()).api.resources({
       type: "upload",
       resource_type: "image",
       prefix: `${FOLDER}/`,
@@ -145,7 +158,7 @@ export async function deleteImage(publicId: string): Promise<void> {
     throw new ImageStoreError("Imagem inválida.", "invalid");
   }
   try {
-    const res = await client().uploader.destroy(publicId, { resource_type: "image", invalidate: true });
+    const res = await (await client()).uploader.destroy(publicId, { resource_type: "image", invalidate: true });
     if (res.result === "not found") throw new ImageStoreError("Imagem não encontrada no Cloudinary.", "not_found");
     if (res.result !== "ok") throw new Error("resposta inesperada");
   } catch (err) {

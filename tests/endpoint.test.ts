@@ -27,6 +27,11 @@ function upload(file: Buffer | null, opts: { name?: string; type?: string; heade
   return fetch(`${BASE}/api/admin/upload`, { method: "POST", body, headers });
 }
 
+async function assertPortFree() {
+  const busy = await fetch(BASE).then(() => true, () => false);
+  assert.ok(!busy, `a porta ${PORT} já está em uso: há um servidor antigo rodando (feche-o antes de testar)`);
+}
+
 before(async () => {
   fake = await startFake(CLOUD, KEY, SECRET);
   const env = {
@@ -49,7 +54,14 @@ before(async () => {
   await db.user.deleteMany({ where: { email: EMAIL } });
   await db.user.create({ data: { email: EMAIL, passwordHash: await hashPassword(PASS), role: "ADMIN", active: true } });
 
-  server = spawn("npx", ["next", "dev", "-p", String(PORT)], { env, stdio: ["ignore", "pipe", "pipe"] });
+  await assertPortFree();
+  // Processo próprio (detached) para encerrar o servidor INTEIRO no fim: matar só o "npx" deixaria o
+  // next-server vivo na porta, e a próxima execução falaria com um servidor antigo.
+  server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", String(PORT)], {
+    env,
+    stdio: ["ignore", "pipe", "pipe"],
+    detached: true,
+  });
   server.stdout!.on("data", (d) => (output += d));
   server.stderr!.on("data", (d) => (output += d));
   for (let i = 0; i < 120; i++) {
@@ -73,7 +85,11 @@ before(async () => {
 });
 
 after(async () => {
-  server?.kill("SIGTERM");
+  if (server?.pid) {
+    try {
+      process.kill(-server.pid, "SIGTERM");
+    } catch {}
+  }
   await dbClient?.user.deleteMany({ where: { email: EMAIL } });
   await dbClient?.$disconnect();
   await fake?.close();

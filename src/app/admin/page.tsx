@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db } from "@/server/db";
 import { requireAdmin } from "@/server/auth/session";
 
@@ -31,8 +32,16 @@ export default async function AdminHome() {
           </li>
         ))}
       </ul>
+      <div className="flex flex-wrap gap-3 text-sm">
+        <Link href="/admin/livros" className="rounded-sm bg-clr1 px-4 py-2 text-black shadow-md hover:bg-pink-400">
+          Gerenciar livros
+        </Link>
+        <Link href="/admin/imagens" className="rounded-sm border border-white/30 px-4 py-2 hover:border-clr1 hover:text-clr1">
+          Imagens
+        </Link>
+      </div>
       <p className="text-sm text-white/60">
-        O cadastro e a edição de livros, autores, coleções e notícias chegam nas próximas etapas.
+        O cadastro e a edição de autores, coleções e notícias chegam na próxima etapa.
       </p>
     </div>
   );

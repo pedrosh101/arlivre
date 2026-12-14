@@ -38,7 +38,7 @@ const Colecoes = async ({ params }: { params: Promise<{ id: string }> }) => {
                     key={project.id}
                     className="relative h-72 sm:mt-0 mr-4 mb-4"
                   >
-                    <Link href={`/livro/${project.id}`}>
+                    <Link href={`/livro/${project.slug}`}>
                       <Image
                         src={project.img}
                         alt={`Image ${project.id}`}

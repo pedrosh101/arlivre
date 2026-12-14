@@ -33,6 +33,7 @@ export interface AuthorInfo {
 
 export interface Project {
   id: number;
+  slug: string;
   title: string;
   author: string;
   description: string;

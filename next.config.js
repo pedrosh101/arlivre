@@ -10,11 +10,28 @@ const areaRestrita = [
 
 // Imagens do Cloudinary: libera só a pasta da NOSSA conta (o nome vem de CLOUDINARY_URL).
 // Só o nome da conta é lido aqui; chave e segredo nunca entram na configuração.
-const cloudName = /^cloudinary:\/\/[^:@/\s]+:[^:@/\s]+@([A-Za-z0-9_-]+)$/.exec(
-  (process.env.CLOUDINARY_URL ?? "").trim(),
-)?.[1];
+function cloudNameFromEnv() {
+  let v = (process.env.CLOUDINARY_URL ?? "").trim();
+  if (/^(["'`]).*\1$/.test(v)) v = v.slice(1, -1).trim(); // aspas coladas junto
+  if (!v.startsWith("cloudinary://")) return undefined;
+  const name = v.slice(v.lastIndexOf("@") + 1);
+  return /^[A-Za-z0-9_.-]+$/.test(name) && v.includes("@") ? name : undefined;
+}
+const cloudName = cloudNameFromEnv();
+
+// URLs antigas dos livros (/livro/100): redirecionamento permanente (308) para o endereço novo.
+// Só os 22 livros que já existiam tinham URL numérica pública; os novos já nascem com slug.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- next.config.js é CommonJS
+const legacyBookSlugs = require("./src/lib/legacy-book-redirects.json");
 
 const nextConfig = {
+  async redirects() {
+    return Object.entries(legacyBookSlugs).map(([id, slug]) => ({
+      source: `/livro/${id}`,
+      destination: `/livro/${slug}`,
+      permanent: true,
+    }));
+  },
   images: {
     remotePatterns: cloudName
       ? [{ protocol: "https", hostname: "res.cloudinary.com", pathname: `/${cloudName}/image/upload/**` }]

@@ -14,6 +14,7 @@ type BookRow = Prisma.BookGetPayload<{ include: typeof include }>;
 function toProject(b: BookRow): Project {
   return {
     id: b.id,
+    slug: b.slug,
     title: b.soldOut ? `${b.title} (ESGOTADO)` : b.title,
     author: formatAuthors(b.authors),
     description: b.description,
@@ -48,16 +49,16 @@ export async function listPublishedBooksByCollection(slug: string): Promise<Proj
   return rows.map(toProject);
 }
 
-/** IDs dos livros publicados (para pré-gerar as páginas no build). */
-export async function listPublishedBookIds(): Promise<number[]> {
-  const rows = await db.book.findMany({ where: { published: true }, select: { id: true } });
-  return rows.map((r) => r.id);
+/** Slugs dos livros publicados (para pré-gerar as páginas no build). */
+export async function listPublishedBookSlugs(): Promise<string[]> {
+  const rows = await db.book.findMany({ where: { published: true }, select: { slug: true } });
+  return rows.map((r) => r.slug);
 }
 
-/** Um livro publicado, ou null (inexistente ou escondido). */
-export async function getPublishedBook(id: number): Promise<Project | null> {
+/** Um livro publicado pelo endereço (slug), ou null (inexistente ou escondido). */
+export async function getPublishedBook(slug: string): Promise<Project | null> {
   const row = await db.book.findFirst({
-    where: { id, published: true },
+    where: { slug, published: true },
     include,
   });
   return row ? toProject(row) : null;

@@ -60,7 +60,7 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     if (err instanceof ImageRejectedError) return json({ error: err.message }, 400);
-    if (err instanceof ImageStoreError) return json({ error: err.message }, 502);
+    if (err instanceof ImageStoreError) return json({ error: err.message }, err.code === "not_configured" ? 503 : 502);
     console.error("[upload] erro inesperado");
     return json({ error: "Erro inesperado ao enviar a imagem." }, 500);
   }

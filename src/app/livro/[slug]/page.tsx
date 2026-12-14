@@ -1,7 +1,6 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { getPublishedBook, listPublishedBookIds } from "@/server/services/books";
-import { parseId } from "@/server/services/ids";
+import { getPublishedBook, listPublishedBookSlugs } from "@/server/services/books";
 
 import Link from "next/link";
 
@@ -12,8 +11,8 @@ export const revalidate = 3600;
 // Pré-gera no build as páginas que já existem; as criadas depois são geradas
 // na primeira visita (dynamicParams) e ficam em cache.
 export async function generateStaticParams() {
-  const ids = await listPublishedBookIds();
-  return ids.map((id) => ({ id: String(id) }));
+  const slugs = await listPublishedBookSlugs();
+  return slugs.map((slug) => ({ slug }));
 }
 
 const italicizeWords = (text: string) => {
@@ -23,10 +22,11 @@ const italicizeWords = (text: string) => {
     .replace(/exemplaridade/gi, "<em>$&</em>");
 };
 
-const Livro = async ({ params }: { params: Promise<{ id: string }> }) => {
-  const { id } = await params;
-  const bookId = parseId(id);
-  const livro = bookId === null ? null : await getPublishedBook(bookId);
+const Livro = async ({ params }: { params: Promise<{ slug: string }> }) => {
+  const { slug } = await params;
+
+  // As URLs antigas (/livro/100) são redirecionadas pelo next.config.js, antes de chegar aqui.
+  const livro = await getPublishedBook(slug);
   if (!livro) notFound();
 
   return (

@@ -17,7 +17,7 @@ const Card: React.FC<ProjectCardProps> = ({ project }) => {
       
       {/* Imagem */}
       <Link
-        href={`/livro/${project.id}`}
+        href={`/livro/${project.slug}`}
         className="relative flex h-56 items-center justify-center overflow-hidden p-4"
       >
         {/* glow discreto */}
@@ -46,7 +46,7 @@ const Card: React.FC<ProjectCardProps> = ({ project }) => {
           </Link>
 
           {/* Título */}
-          <Link href={`/livro/${project.id}`}>
+          <Link href={`/livro/${project.slug}`}>
             <h2
               className="line-clamp-2 text-lg font-semibold leading-snug transition-colors duration-300 "
               dangerouslySetInnerHTML={{
@@ -62,7 +62,7 @@ const Card: React.FC<ProjectCardProps> = ({ project }) => {
         </div>
 
         {/* Botão */}
-        <Link href={`/livro/${project.id}`} className="mt-4">
+        <Link href={`/livro/${project.slug}`} className="mt-4">
           <button className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm font-medium text-white transition-all duration-300 hover:border-clr1 hover:bg-clr1 hover:text-black">
             Comprar
           </button>

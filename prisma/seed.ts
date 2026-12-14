@@ -13,6 +13,7 @@ import { projects } from "./seed-data/projects";
 import { parsePriceToCents } from "../src/lib/format";
 import { articleSchema } from "../src/lib/validations/article";
 import { authorSchema } from "../src/lib/validations/author";
+import { slugify, uniqueSlug } from "../src/lib/slug";
 import { bookSchema } from "../src/lib/validations/book";
 import { collectionSchema } from "../src/lib/validations/collection";
 import { authorInfo, featuredAuthorNames } from "./seed-data/authors";
@@ -68,6 +69,7 @@ async function main() {
   // Todo nome que aparece em algum livro vira um Autor; só os que já tinham
   // biografia na página "Autores" ficam marcados como "em destaque".
   const names = new Set<string>(featuredAuthorNames);
+  const takenSlugs = new Set((await db.book.findMany({ select: { slug: true } })).map((b) => b.slug));
   for (const p of projects) for (const a of parseAuthors(p.author)) names.add(a.name);
 
   const authorIdByName = new Map<string, number>();
@@ -121,9 +123,13 @@ async function main() {
       buyUrl: book.buyUrl ?? null,
       whatsappUrl: book.whatsappUrl ?? null,
     };
+    // O slug é definido só na criação: rodar o seed de novo não muda endereços já publicados.
+    const existing = await db.book.findUnique({ where: { id: p.id }, select: { slug: true } });
+    const slug = existing?.slug ?? uniqueSlug(slugify(fields.title), takenSlugs);
+    takenSlugs.add(slug);
     await db.book.upsert({
       where: { id: p.id },
-      create: { id: p.id, ...fields },
+      create: { id: p.id, slug, ...fields },
       update: fields,
     });
     await db.bookAuthor.deleteMany({ where: { bookId: p.id } });
