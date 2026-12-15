@@ -12,9 +12,13 @@ type Props = {
   defaultValue?: string;
   required?: boolean;
   onUploaded?: (url: string) => void;
+  /** Mostra o botão "Remover imagem" (para imagens opcionais). */
+  allowRemove?: boolean;
+  /** Chamado com a URL nova ao enviar, e com "" ao remover. */
+  onChange?: (url: string) => void;
 };
 
-export default function ImageUploader({ label, name, defaultValue = "", required, onUploaded }: Props) {
+export default function ImageUploader({ label, name, defaultValue = "", required, onUploaded, allowRemove, onChange }: Props) {
   const router = useRouter();
   const inputId = useId();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -56,6 +60,7 @@ export default function ImageUploader({ label, name, defaultValue = "", required
       setStatus("idle");
       setMessage("Imagem enviada.");
       onUploaded?.(data.url);
+      onChange?.(data.url);
     } catch (err) {
       setPreview(value); // volta para a imagem anterior
       setStatus("error");
@@ -88,6 +93,20 @@ export default function ImageUploader({ label, name, defaultValue = "", required
         disabled={status === "sending"}
         className="block w-full text-sm text-white/80 file:mr-3 file:rounded-sm file:border-0 file:bg-clr1 file:px-3 file:py-2 file:text-black hover:file:bg-pink-400"
       />
+      {allowRemove && value && status !== "sending" && (
+        <button
+          type="button"
+          onClick={() => {
+            setValue("");
+            setPreview("");
+            setMessage(null);
+            onChange?.("");
+          }}
+          className="rounded-sm border border-white/30 px-2 py-1 text-xs hover:border-clr1 hover:text-clr1"
+        >
+          Remover imagem
+        </button>
+      )}
       <p role={status === "error" ? "alert" : "status"} className={`text-sm ${status === "error" ? "text-clr1" : "text-white/70"}`}>
         {status === "sending" ? "Enviando…" : message}
       </p>

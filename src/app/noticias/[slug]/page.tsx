@@ -1,8 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPublishedArticle, listPublishedArticleIds } from "@/server/services/articles";
-import { parseId } from "@/server/services/ids";
+import { getPublishedArticle, listPublishedArticleSlugs } from "@/server/services/articles";
 
 // Páginas são geradas uma vez e atualizadas a cada hora; o painel (etapas 5-6)
 // vai forçar a atualização imediata ao salvar.
@@ -11,14 +10,14 @@ export const revalidate = 3600;
 // Pré-gera no build as páginas que já existem; as criadas depois são geradas
 // na primeira visita (dynamicParams) e ficam em cache.
 export async function generateStaticParams() {
-  const ids = await listPublishedArticleIds();
-  return ids.map((id) => ({ id: String(id) }));
+  const slugs = await listPublishedArticleSlugs();
+  return slugs.map((slug) => ({ slug }));
 }
 
-const Noticia = async ({ params }: { params: Promise<{ id: string }> }) => {
-  const { id } = await params;
-  const articleId = parseId(id);
-  const noticia = articleId === null ? null : await getPublishedArticle(articleId);
+const Noticia = async ({ params }: { params: Promise<{ slug: string }> }) => {
+  // As URLs antigas (/noticias/1) são redirecionadas pelo next.config.js, antes de chegar aqui.
+  const { slug } = await params;
+  const noticia = await getPublishedArticle(slug);
   if (!noticia) notFound();
 
   return (

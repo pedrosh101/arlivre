@@ -24,13 +24,20 @@ const cloudName = cloudNameFromEnv();
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- next.config.js é CommonJS
 const legacyBookSlugs = require("./src/lib/legacy-book-redirects.json");
 
+// Idem para as notícias (/noticias/1).
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- next.config.js é CommonJS
+const legacyArticleSlugs = require("./src/lib/legacy-article-redirects.json");
+
+const legacyRedirects = (base, map) =>
+  Object.entries(map).map(([id, slug]) => ({
+    source: `/${base}/${id}`,
+    destination: `/${base}/${slug}`,
+    permanent: true,
+  }));
+
 const nextConfig = {
   async redirects() {
-    return Object.entries(legacyBookSlugs).map(([id, slug]) => ({
-      source: `/livro/${id}`,
-      destination: `/livro/${slug}`,
-      permanent: true,
-    }));
+    return [...legacyRedirects("livro", legacyBookSlugs), ...legacyRedirects("noticias", legacyArticleSlugs)];
   },
   images: {
     remotePatterns: cloudName

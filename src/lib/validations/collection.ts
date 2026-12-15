@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { checkbox, emptyToUndefined } from "./common";
 
 export const collectionSchema = z.object({
   slug: z
@@ -9,6 +10,12 @@ export const collectionSchema = z.object({
   title: z.string().trim().min(1, "Informe o título").max(120),
   description: z.string().trim().min(1, "Informe a descrição").max(5000),
   sortOrder: z.coerce.number().int().default(0),
+  menuLabel: z.preprocess(emptyToUndefined, z.string().trim().max(120).optional()),
+  inMenu: checkbox.default(true),
 });
+
+/** No painel o endereço (slug) é gerado a partir do título, então não vem do formulário. */
+export const collectionFormSchema = collectionSchema.omit({ slug: true });
+export type CollectionFormInput = z.infer<typeof collectionFormSchema>;
 
 export type CollectionInput = z.infer<typeof collectionSchema>;

@@ -21,6 +21,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Link href="/admin/livros" className="hover:text-clr1">
               Livros
             </Link>
+            <Link href="/admin/autores" className="hover:text-clr1">
+              Autores
+            </Link>
+            <Link href="/admin/colecoes" className="hover:text-clr1">
+              Coleções
+            </Link>
+            <Link href="/admin/noticias" className="hover:text-clr1">
+              Notícias
+            </Link>
             <Link href="/admin/imagens" className="hover:text-clr1">
               Imagens
             </Link>

@@ -19,9 +19,6 @@ export function parseCloudinaryUrl(raw: string): ParsedCloudinaryUrl {
   const v = cleanCloudinaryUrl(raw);
   const fail = (problem: string): ParsedCloudinaryUrl => ({ ok: false, problem });
 
-  if (/CHAVE|SEGREDO|NOME_DA_CONTA|your_api|<|>/i.test(v)) {
-    return fail("ainda tem o texto de exemplo (ou os sinais < >); cole o valor real, sem < >");
-  }
   if (!v.startsWith("cloudinary://")) {
     return fail("deve começar com cloudinary:// (copie a 'API environment variable' inteira, sem o nome CLOUDINARY_URL=)");
   }
@@ -32,9 +29,18 @@ export function parseCloudinaryUrl(raw: string): ParsedCloudinaryUrl {
   const cloudName = rest.slice(at + 1);
   const colon = cred.indexOf(":");
   if (colon < 1 || colon === cred.length - 1) return fail("falta a chave ou o segredo (formato CHAVE:SEGREDO)");
+  const apiKey = cred.slice(0, colon);
+  const apiSecret = cred.slice(colon + 1);
+
+  // Texto de exemplo: compara cada PEDAÇO inteiro (nunca procura dentro do segredo, que é aleatório).
+  const isPlaceholder = (piece: string, example: string) =>
+    piece.toLowerCase() === example.toLowerCase() || /[<>]/.test(piece) || /^your_/i.test(piece);
+  if (isPlaceholder(apiKey, "CHAVE") || isPlaceholder(apiSecret, "SEGREDO") || isPlaceholder(cloudName, "NOME_DA_CONTA")) {
+    return fail("ainda tem o texto de exemplo (ou os sinais < >); cole o valor real, sem < >");
+  }
   if (/\s/.test(v)) return fail("tem espaço no meio do valor");
   if (!/^[A-Za-z0-9_.-]+$/.test(cloudName)) {
     return fail("o nome da conta (depois do @) tem caracteres estranhos; deve ter só letras, números, - e _");
   }
-  return { ok: true, credentials: { apiKey: cred.slice(0, colon), apiSecret: cred.slice(colon + 1), cloudName } };
+  return { ok: true, credentials: { apiKey, apiSecret, cloudName } };
 }

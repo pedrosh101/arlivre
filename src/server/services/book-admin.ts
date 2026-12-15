@@ -2,9 +2,10 @@ import { Prisma } from "@prisma/client";
 import { slugify, uniqueSlug } from "@/lib/slug";
 import type { BookInput } from "@/lib/validations/book";
 import { db } from "@/server/db";
+import { AdminError } from "./admin-error";
 
 /** Erro com mensagem própria para mostrar no painel. */
-export class BookAdminError extends Error {}
+export class BookAdminError extends AdminError {}
 
 const adminInclude = {
   collection: { select: { id: true, title: true } },

@@ -19,6 +19,12 @@ describe("parseCloudinaryUrl", () => {
     }
   });
 
+  it("não confunde um segredo verdadeiro que contém a palavra de exemplo", () => {
+    for (const secret of ["meusegredoXYZ", "chaveABC123", "xxSEGREDOxx", "a-NOME_DA_CONTA-b"]) {
+      assert.ok(parseCloudinaryUrl(`cloudinary://123456789012345:${secret}@minha-conta`).ok, secret);
+    }
+  });
+
   it("aceita segredo com - e _ e conta com _ e .", () => {
     assert.ok(parseCloudinaryUrl("cloudinary://1:ab-c_D@conta_x.y").ok);
   });
@@ -27,6 +33,8 @@ describe("parseCloudinaryUrl", () => {
     ["vazio", "", /começar com cloudinary/],
     ["texto de exemplo", "cloudinary://CHAVE:SEGREDO@NOME_DA_CONTA", /texto de exemplo/],
     ["sinais < >", "cloudinary://<your_api_key>:<your_api_secret>@minha-conta", /texto de exemplo/],
+    ["só o segredo de exemplo", "cloudinary://123456789012345:SEGREDO@minha-conta", /texto de exemplo/],
+    ["só a chave de exemplo", "cloudinary://CHAVE:abc123@minha-conta", /texto de exemplo/],
     ["com o nome da variável junto", `CLOUDINARY_URL=${good}`, /começar com cloudinary/],
     ["https em vez de cloudinary", `https://${SECRET}@x.com`, /começar com cloudinary/],
     ["sem @conta", `cloudinary://123:${SECRET}`, /@NOME_DA_CONTA/],

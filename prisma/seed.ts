@@ -1,6 +1,6 @@
 /**
  * Importa para o banco o conteúdo dos arquivos em prisma/seed-data (os dados originais do site).
- * É idempotente: pode rodar de novo sem duplicar nada.
+ * Só CRIA o que falta e nunca sobrescreve: pode rodar de novo sem apagar edições feitas no painel.
  *
  *   npm run db:seed
  */
@@ -41,6 +41,14 @@ function parseAuthors(raw: string): { name: string; role: Role }[] {
     .map((name) => ({ name, role }));
 }
 
+/** Texto de cada coleção no menu do site (o que antes era fixo no código). */
+const MENU_LABELS: Record<string, string> = {
+  "narrar-cartografar": "Narrar, Cartografar (Narrativas)",
+  "mutacoes-em-tempo-presente": "Mutações em Tempo Presente (Ensaios)",
+  ambulante: "Ambulante (Escritas Performáticas)",
+  "poesia-vida-linguagem": "Poesia, Vida, Linguagem",
+};
+
 async function resetSequence(table: "Book" | "Article") {
   await db.$executeRawUnsafe(
     `SELECT setval(pg_get_serial_sequence('"${table}"', 'id'), COALESCE((SELECT MAX(id) FROM "${table}"), 1))`,
@@ -56,11 +64,14 @@ async function main() {
       title: c.title,
       description: c.texto,
       sortOrder: index,
+      menuLabel: MENU_LABELS[c.caminho],
+      inMenu: c.caminho !== "virus", // a Série Vírus é um link próprio no topo do menu
     });
+    // Só cria: se já existe (e talvez foi editada no painel), não mexe.
     const row = await db.collection.upsert({
       where: { slug: data.slug },
       create: data,
-      update: data,
+      update: {},
     });
     collectionIdBySlug.set(row.slug, row.id);
   }
@@ -83,10 +94,11 @@ async function main() {
       featured: featuredIndex >= 0,
       sortOrder: featuredIndex >= 0 ? featuredIndex : 100,
     });
+    // Só cria: nunca sobrescreve um autor que o cliente já editou no painel.
     const row = await db.author.upsert({
       where: { name },
       create: data,
-      update: data,
+      update: {},
     });
     authorIdByName.set(name, row.id);
   }
@@ -127,12 +139,9 @@ async function main() {
     const existing = await db.book.findUnique({ where: { id: p.id }, select: { slug: true } });
     const slug = existing?.slug ?? uniqueSlug(slugify(fields.title), takenSlugs);
     takenSlugs.add(slug);
-    await db.book.upsert({
-      where: { id: p.id },
-      create: { id: p.id, slug, ...fields },
-      update: fields,
-    });
-    await db.bookAuthor.deleteMany({ where: { bookId: p.id } });
+    // Só cria: livro que já existe (e pode ter sido editado no painel) fica como está.
+    if (existing) continue;
+    await db.book.create({ data: { id: p.id, slug, ...fields } });
     await db.bookAuthor.createMany({
       data: authors.map((a, position) => ({ bookId: p.id, authorId: a.authorId, role: a.role, position })),
     });
@@ -142,6 +151,7 @@ async function main() {
   // 4) Notícias / artigos ------------------------------------------------
   // A ordem do array é a ordem de exibição; as datas abaixo só a preservam
   // (a mais recente primeiro) e podem ser ajustadas depois pelo painel.
+  const takenArticleSlugs = new Set((await db.article.findMany({ select: { slug: true } })).map((a) => a.slug));
   const baseDate = Date.UTC(2026, 0, 1);
   for (const [index, n] of noticias.entries()) {
     const data = articleSchema.parse({
@@ -163,11 +173,12 @@ async function main() {
       externalUrl: data.externalUrl ?? null,
       publishedAt: new Date(baseDate + (noticias.length - index) * 86_400_000),
     };
-    await db.article.upsert({
-      where: { id: n.id },
-      create: { id: n.id, ...fields },
-      update: fields,
-    });
+    // Só cria; o endereço (slug) é definido na criação e nunca muda sozinho.
+    const exists = await db.article.findUnique({ where: { id: n.id }, select: { id: true } });
+    if (exists) continue;
+    const slug = uniqueSlug(slugify(fields.title, "noticia"), takenArticleSlugs);
+    takenArticleSlugs.add(slug);
+    await db.article.create({ data: { id: n.id, slug, ...fields } });
   }
   await resetSequence("Article");
 

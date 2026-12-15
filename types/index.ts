@@ -9,6 +9,7 @@ export interface Section {
 
 export interface News {
   id: number;
+  slug: string;
   title: string;
   author?: string;
   subt?: string;
@@ -45,6 +46,12 @@ export interface Project {
   price: string;
   buy: string;
   whats: string;
+}
+
+/** Item do menu "Coleções" do site. */
+export interface MenuCollection {
+  slug: string;
+  label: string;
 }
 
 export interface CollectionView {

@@ -2,23 +2,32 @@
  * Título => trecho da URL. "Bebete Bezos" => "bebete-bezos".
  * Tira acentos, usa só a-z, 0-9 e hífen, e limita o tamanho. Um slug só com
  * números ganha o prefixo "livro-", para nunca ser confundido com um ID antigo
- * (as URLs /livro/100 continuam valendo e redirecionam).
+ * (as URLs /livro/100 continuam valendo e redirecionam). O prefixo/valor-padrão é
+ * "livro" para livros e "noticia" para notícias (`slugify(titulo, "noticia")`).
  *
- * ATENÇÃO: a migration 20261209000000_book_slug reproduz esta mesma regra em SQL
- * para os livros que já existiam. Ao mudar uma, mude a outra.
+ * ATENÇÃO: as migrations 20261209000000_book_slug e 20261211000000_panel_content
+ * reproduzem esta mesma regra em SQL para o que já existia. Ao mudar uma, mude a outra.
  */
 export const SLUG_MAX = 80;
 
-export function slugify(input: string): string {
+export function slugify(input: string, fallback = "livro"): string {
   let s = input
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  if (s.length > SLUG_MAX) s = s.slice(0, SLUG_MAX).replace(/-+$/g, "");
-  if (!s) s = "livro";
-  if (/^\d+$/.test(s)) s = `livro-${s}`;
+  if (s.length > SLUG_MAX) {
+    // Corta na última palavra inteira (não no meio dela), se sobrar um endereço de tamanho razoável.
+    let cut = s.slice(0, SLUG_MAX);
+    if (s[SLUG_MAX] !== "-") {
+      const k = cut.lastIndexOf("-");
+      if (k >= 20) cut = cut.slice(0, k);
+    }
+    s = cut.replace(/-+$/g, "");
+  }
+  if (!s) s = fallback;
+  if (/^\d+$/.test(s)) s = `${fallback}-${s}`;
   return s;
 }
 

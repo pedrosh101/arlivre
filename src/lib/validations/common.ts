@@ -16,7 +16,7 @@ export const imageRef = z
   .trim()
   .min(1, "Informe a imagem")
   .refine(
-    (v) => v.startsWith("/") || /^https:\/\//.test(v),
+    (v) => /^\/(?!\/)/.test(v) || /^https:\/\//.test(v), // "//outro-site" não vale
     "Use um caminho como /img/capa.jpg ou uma URL https",
   );
 

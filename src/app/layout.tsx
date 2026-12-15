@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import Navbar from "./components/navbar";
+import { listMenuCollections } from "@/server/services/collections";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -13,15 +14,17 @@ export const metadata: Metadata = {
   description: "Ar Livre Edições",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const menuCollections = await listMenuCollections();
+
   return (
     <html lang="pt-BR">
       <body className={inter.className}>
-        <Navbar />
+        <Navbar collections={menuCollections} />
         <main className="flex justify-between min-h-screen text-black ">
           <div className="bg-clr2 w-12 hidden sm:block" />
           {children}

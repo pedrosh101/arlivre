@@ -11,6 +11,7 @@ function toNews(a: Article): News {
   const sections = sectionsSchema.safeParse(a.sections);
   return {
     id: a.id,
+    slug: a.slug,
     title: a.title,
     author: a.authorName ?? undefined,
     subt: a.subtitle ?? undefined,
@@ -31,12 +32,14 @@ export async function listPublishedArticles(opts: { magazineOnly?: boolean } = {
   return rows.map(toNews);
 }
 
-export async function listPublishedArticleIds(): Promise<number[]> {
-  const rows = await db.article.findMany({ where: { published: true }, select: { id: true } });
-  return rows.map((r) => r.id);
+/** Slugs das notícias publicadas (para pré-gerar as páginas no build). */
+export async function listPublishedArticleSlugs(): Promise<string[]> {
+  const rows = await db.article.findMany({ where: { published: true }, select: { slug: true } });
+  return rows.map((r) => r.slug);
 }
 
-export async function getPublishedArticle(id: number): Promise<News | null> {
-  const row = await db.article.findFirst({ where: { id, published: true } });
+/** Uma notícia publicada pelo endereço (slug), ou null (inexistente ou escondida). */
+export async function getPublishedArticle(slug: string): Promise<News | null> {
+  const row = await db.article.findFirst({ where: { slug, published: true } });
   return row ? toNews(row) : null;
 }

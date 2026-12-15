@@ -29,7 +29,7 @@ const News: React.FC<ProjectCardProps> = ({ new: noticia }) => {
       
       {/* Imagem */}
       <Link
-        href={`/noticias/${noticia.id}`}
+        href={`/noticias/${noticia.slug}`}
         className="relative flex h-40 w-32 shrink-0 items-center justify-center overflow-hidden rounded-lg"
       >
         {/* glow discreto */}
@@ -49,7 +49,7 @@ const News: React.FC<ProjectCardProps> = ({ new: noticia }) => {
         
         <div>
           {/* título */}
-          <Link href={`/noticias/${noticia.id}`}>
+          <Link href={`/noticias/${noticia.slug}`}>
             <h2 className="mb-2 text-lg font-semibold leading-snug transition-colors duration-300 group-hover:text-clr1">
               {noticia.title}
             </h2>
@@ -63,7 +63,7 @@ const News: React.FC<ProjectCardProps> = ({ new: noticia }) => {
 
         {/* botão */}
         <Link
-          href={`/noticias/${noticia.id}`}
+          href={`/noticias/${noticia.slug}`}
           className="mt-4"
         >
           <button className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-white transition-all duration-300 hover:border-clr1 hover:bg-clr1 hover:text-black">
