@@ -1,0 +1,16 @@
+# Configuração de build da Netlify.
+#
+# IMPORTANTE: este arquivo NÃO deve conter segredos (ele fica no Git).
+# As variáveis DATABASE_URL, DIRECT_URL, NEXTAUTH_SECRET, NEXTAUTH_URL e
+# CLOUDINARY_URL são cadastradas no painel da Netlify
+# (Site configuration > Environment variables).
+
+[build]
+  command = "npm run build"
+
+[build.environment]
+  # Next.js 16 exige Node 20.9 ou superior (Node 18 não é mais suportado).
+  # Valores no netlify.toml têm prioridade sobre a variável NODE_VERSION do
+  # painel da Netlify, então isto vale mesmo com o painel ainda em 18.
+  # Testado no desenvolvimento com Node 22.
+  NODE_VERSION = "22"
