@@ -4,8 +4,6 @@ import { getPublishedBook, listPublishedBookSlugs } from "@/server/services/book
 
 import Link from "next/link";
 
-// Páginas são geradas uma vez e atualizadas a cada hora; o painel (etapas 5-6)
-// vai forçar a atualização imediata ao salvar.
 export const revalidate = 3600;
 
 // Pré-gera no build as páginas que já existem; as criadas depois são geradas
@@ -25,7 +23,6 @@ const italicizeWords = (text: string) => {
 const Livro = async ({ params }: { params: Promise<{ slug: string }> }) => {
   const { slug } = await params;
 
-  // As URLs antigas (/livro/100) são redirecionadas pelo next.config.js, antes de chegar aqui.
   const livro = await getPublishedBook(slug);
   if (!livro) notFound();
 
