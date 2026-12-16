@@ -12,5 +12,5 @@
   # Next.js 16 exige Node 20.9 ou superior (Node 18 não é mais suportado).
   # Valores no netlify.toml têm prioridade sobre a variável NODE_VERSION do
   # painel da Netlify, então isto vale mesmo com o painel ainda em 18.
-  # Testado no desenvolvimento com Node 22.
-  NODE_VERSION = "22"
+  # O desenvolvimento local usa Node 24 (a versão LTS atual recomendada pela Netlify).
+  NODE_VERSION = "24"

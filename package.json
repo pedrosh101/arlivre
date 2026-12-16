@@ -13,9 +13,10 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "admin:set-password": "tsx scripts/admin-set-password.ts",
-    "test": "tsx --test tests/services.test.ts tests/endpoint.test.ts tests/books.test.ts tests/cloudinary-url.test.ts tests/panel.test.ts",
+    "test": "tsx --test tests/services.test.ts tests/endpoint.test.ts tests/books.test.ts tests/cloudinary-url.test.ts tests/panel.test.ts tests/security.test.ts",
     "test:livros": "tsx --test tests/books-http.test.ts",
-    "test:painel": "tsx --test tests/panel-http.test.ts"
+    "test:painel": "tsx --test tests/panel-http.test.ts",
+    "test:seguranca": "tsx --test tests/security.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^6.19.3",

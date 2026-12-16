@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { formatAuthors, formatPrice } from "@/lib/format";
+import { safeHttpUrl } from "@/lib/safe-url";
 import { db } from "@/server/db";
 import type { Project } from "../../../types/index";
 
@@ -24,8 +25,8 @@ function toProject(b: BookRow): Project {
     ano: String(b.year),
     pag: b.pages != null ? String(b.pages) : "",
     price: formatPrice(b.priceCents),
-    buy: b.buyUrl ?? "",
-    whats: b.whatsappUrl ?? "",
+    buy: safeHttpUrl(b.buyUrl) ?? "",
+    whats: safeHttpUrl(b.whatsappUrl) ?? "",
   };
 }
 

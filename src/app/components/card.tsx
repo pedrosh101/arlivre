@@ -2,14 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 import { Project } from "../../../types/index";
+import { ItalicizedText } from "./italicized-text";
 
 interface ProjectCardProps {
   project: Project;
 }
 
-const italicizeWords = (text: string) => {
-  return text.replace(/exemplo(s)?/gi, "<em>$&</em>");
-};
+const ITALIC_TERMS = ["exemplos", "exemplo"];
 
 const Card: React.FC<ProjectCardProps> = ({ project }) => {
   return (
@@ -47,12 +46,9 @@ const Card: React.FC<ProjectCardProps> = ({ project }) => {
 
           {/* Título */}
           <Link href={`/livro/${project.slug}`}>
-            <h2
-              className="line-clamp-2 text-lg font-semibold leading-snug transition-colors duration-300 "
-              dangerouslySetInnerHTML={{
-                __html: italicizeWords(project.title),
-              }}
-            />
+            <h2 className="line-clamp-2 text-lg font-semibold leading-snug transition-colors duration-300 ">
+              <ItalicizedText text={project.title} terms={ITALIC_TERMS} />
+            </h2>
           </Link>
 
           {/* Preço */}

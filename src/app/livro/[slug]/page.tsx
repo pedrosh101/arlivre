@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getPublishedBook, listPublishedBookSlugs } from "@/server/services/books";
+import { ItalicizedText } from "@/app/components/italicized-text";
 
 import Link from "next/link";
 
@@ -13,12 +14,7 @@ export async function generateStaticParams() {
   return slugs.map((slug) => ({ slug }));
 }
 
-const italicizeWords = (text: string) => {
-  return text
-    .replace(/exemplo(s)?/gi, "<em>$&</em>")
-    .replace(/poeticidade/gi, "<em>$&</em>")
-    .replace(/exemplaridade/gi, "<em>$&</em>");
-};
+const ITALIC_TERMS = ["exemplos", "exemplo", "poeticidade", "exemplaridade"];
 
 const Livro = async ({ params }: { params: Promise<{ slug: string }> }) => {
   const { slug } = await params;
@@ -45,24 +41,18 @@ const Livro = async ({ params }: { params: Promise<{ slug: string }> }) => {
             </div>
             {/* right */}
             <div className="flex flex-col sm:w-3/5 space-y-4 px-4 lg:px-0">
-              <h1
-                className="text-4xl"
-                dangerouslySetInnerHTML={{
-                  __html: italicizeWords(livro?.title || ""),
-                }}
-              />
+              <h1 className="text-4xl">
+                <ItalicizedText text={livro?.title || ""} terms={ITALIC_TERMS} />
+              </h1>
 
               <h1 className="text-base font-semibold">{livro?.author}</h1>
-              <h1
-                className="text-base pb-4"
-                dangerouslySetInnerHTML={{
-                  __html: italicizeWords(livro?.description || ""),
-                }}
-              />
+              <h1 className="text-base pb-4">
+                <ItalicizedText text={livro?.description || ""} terms={ITALIC_TERMS} />
+              </h1>
               <div className="flex gap-4">
 
               {livro?.buy && livro.buy.trim() !== "" && (
-                <a href={livro.buy} target="_blank">
+                <a href={livro.buy} target="_blank" rel="noopener noreferrer">
                   <button className="bg-clr1 hover:bg-pink-400 text-black py-2 px-4 rounded-sm w-fit shadow-md">
                     Comprar
                   </button>
@@ -70,7 +60,7 @@ const Livro = async ({ params }: { params: Promise<{ slug: string }> }) => {
               )}
 
               {livro.whats && (
-                <a href={livro.whats} target="_blank">
+                <a href={livro.whats} target="_blank" rel="noopener noreferrer">
                   <button className="bg-clr1 hover:bg-pink-400 text-black py-2 px-4 rounded-sm w-fit shadow-md">
                     Adquirir via WhatsApp
                   </button>

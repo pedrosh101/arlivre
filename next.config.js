@@ -1,11 +1,50 @@
 /** @type {import('next').NextConfig} */
 
-// Cabeçalhos de segurança das áreas restritas (painel e login).
-const areaRestrita = [
-  { key: "Cache-Control", value: "no-store" },
-  { key: "X-Frame-Options", value: "DENY" },
+const isDev = process.env.NODE_ENV !== "production";
+
+// Política de conteúdo (CSP): diz ao navegador de onde o site pode carregar coisas.
+// Em produção o Next precisa de scripts "inline" (o carregamento das páginas), por isso
+// script-src tem 'unsafe-inline': uma CSP rígida, com nonce, exigiria renderizar toda página
+// a cada visita e acabaria com o cache de 1 hora. Mesmo assim ela já fecha várias portas:
+// nada de plugins, nada de <base> falso, formulários só para o próprio site, imagens só
+// das origens listadas e requisições (fetch) só para o próprio site.
+// 'unsafe-eval' só no desenvolvimento (o Turbopack precisa dele para recarregar a página).
+const csp = [
+  "default-src 'self'",
+  "img-src 'self' data: blob: https://res.cloudinary.com https://upload.wikimedia.org",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+// MODO DA CSP: começa só OBSERVANDO ("Report-Only"): o navegador não bloqueia nada, apenas
+// avisa no console (F12) o que bloquearia. Depois de conferir no deploy de teste que não há
+// avisos, troque para "Content-Security-Policy" para passar a bloquear de verdade.
+const CSP_HEADER = "Content-Security-Policy-Report-Only";
+
+// Cabeçalhos de segurança do site inteiro.
+const siteWide = [
   { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+  // Combina com o HTTPS da hospedagem: por 1 ano o navegador só abre o site por https.
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+  { key: CSP_HEADER, value: csp },
+];
+
+// Áreas restritas (painel e login): tudo do site inteiro + não guardar em cache,
+// referrer só interno e fora dos buscadores. Mesmas chaves, valores mais rígidos.
+const areaRestrita = [
+  ...siteWide.filter((h) => h.key !== "Referrer-Policy"),
+  { key: "Cache-Control", value: "no-store" },
   { key: "Referrer-Policy", value: "same-origin" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
 ];
 
 // Imagens do Cloudinary: libera só a pasta da NOSSA conta (o nome vem de CLOUDINARY_URL).
@@ -46,6 +85,7 @@ const nextConfig = {
   },
   async headers() {
     return [
+      { source: "/:path*", headers: siteWide },
       { source: "/admin/:path*", headers: areaRestrita },
       { source: "/login", headers: areaRestrita },
     ];

@@ -22,9 +22,17 @@ export const imageRef = z
 
 export const optionalImageRef = z.preprocess(emptyToUndefined, imageRef.optional());
 
+/**
+ * Link opcional (comprar, WhatsApp, notícia). Só aceita http e https.
+ * Por quê: z.url() sozinho aceita "javascript:..." e "data:...", que viram
+ * código executável se forem parar num href (XSS armazenado).
+ */
 export const optionalUrl = z.preprocess(
   emptyToUndefined,
-  z.url("URL inválida").optional(),
+  z
+    .httpUrl({ error: "Link inválido. Use um endereço que comece com http:// ou https://" })
+    .max(2000, "Link muito longo")
+    .optional(),
 );
 
 export const optionalInt = (max: number) =>

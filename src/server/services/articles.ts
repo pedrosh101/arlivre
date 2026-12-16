@@ -1,4 +1,5 @@
 import type { Article } from "@prisma/client";
+import { safeHttpUrl } from "@/lib/safe-url";
 import { articleSectionSchema } from "@/lib/validations/article";
 import { db } from "@/server/db";
 import type { News } from "../../../types/index";
@@ -16,7 +17,7 @@ function toNews(a: Article): News {
     author: a.authorName ?? undefined,
     subt: a.subtitle ?? undefined,
     endtxt: a.closingText ?? undefined,
-    link: a.externalUrl ?? undefined,
+    link: safeHttpUrl(a.externalUrl),
     revista: a.inMagazine,
     sections: sections.success ? sections.data : [],
     miniatureImg: a.thumbnail,
