@@ -1,0 +1,28 @@
+# Dependabot: abre pull requests sozinho quando uma dependência tem versão nova.
+# Por que existe: pacotes npm ganham correções de segurança o tempo todo, e ninguém lembra de olhar.
+# Com 1 pull request por semana você só precisa conferir o resultado e clicar em "merge".
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "America/Sao_Paulo"
+    open-pull-requests-limit: 5
+    # Atualizações pequenas (minor e patch) vêm juntas em UM pull request, para não encher a lista.
+    groups:
+      minor-e-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Prisma 7 muda o jeito de configurar o banco (schema.prisma, prisma.config.ts, adapter).
+      # Este projeto usa o Prisma 6.19, então saltos de versão MAIOR dos três pacotes abaixo
+      # ficam de fora: é uma migração para fazer de propósito, não por um pull request automático.
+      # (@prisma/adapter-pg anda junto com o prisma: o 7 não funciona com o client 6.)
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/client"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/adapter-pg"
+        update-types: ["version-update:semver-major"]

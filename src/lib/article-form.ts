@@ -1,5 +1,5 @@
 import { firstIssueMessage } from "@/lib/form-errors";
-import { articleSchema, type ArticleInput } from "@/lib/validations/article";
+import { articleSchema, articleSectionSchema, type ArticleInput } from "@/lib/validations/article";
 
 export type ArticleFormData = ArticleInput & { publishedAt: Date };
 export type ParsedArticleForm = { ok: true; data: ArticleFormData } | { ok: false; error: string };
@@ -62,4 +62,30 @@ export function parseArticleForm(fd: FormData): ParsedArticleForm {
     };
   }
   return { ok: true, data: { ...parsed.data, publishedAt } };
+}
+
+export type FormSection = { texto: string; img: string; legenda: string };
+
+/**
+ * Lê as seções guardadas no banco (coluna JSON) para mostrar no formulário de edição.
+ * Valida UMA POR UMA: as seções boas aparecem, e só as quebradas são contadas em `dropped`.
+ * Por quê: validar a lista inteira de uma vez fazia a tela mostrar zero seções se uma só
+ * estivesse fora do formato, e salvar apagava o texto todo da notícia.
+ */
+export function readStoredSections(raw: unknown): { sections: FormSection[]; dropped: number } {
+  if (!Array.isArray(raw)) {
+    // Não é uma lista (null, objeto, texto...): não há o que aproveitar. Só avisamos se havia algo.
+    return { sections: [], dropped: raw === null || raw === undefined ? 0 : 1 };
+  }
+  const sections: FormSection[] = [];
+  let dropped = 0;
+  for (const item of raw) {
+    const r = articleSectionSchema.safeParse(item);
+    if (r.success) {
+      sections.push({ texto: r.data.texto, img: r.data.img ?? "", legenda: r.data.legenda ?? "" });
+    } else {
+      dropped += 1;
+    }
+  }
+  return { sections, dropped };
 }
