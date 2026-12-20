@@ -3,11 +3,13 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { after, before, describe, it } from "node:test";
 import sharp from "sharp";
 import { startFake, type Fake } from "./fake-cloudinary";
+import { DETACH_SERVER, stopServer, waitForServer } from "./server-helpers";
 
 const CLOUD = "testcloud", KEY = "123456789012345", SECRET = "s3cr3t-abcDEF_ghi";
 const PORT = 3111, BASE = `http://localhost:${PORT}`;
 const EMAIL = "teste@arlivre.test", PASS = "senha-de-teste-12345";
-const DB = "postgresql://arlivre:arlivre@localhost:5432/arlivre_test";
+// Mesmo padrão dos outros testes: usa o DATABASE_URL da sessão e só cai no Postgres local se não houver.
+const DB = process.env.DATABASE_URL ?? "postgresql://arlivre:arlivre@localhost:5432/arlivre_test";
 
 let fake: Fake;
 let server: ChildProcess;
@@ -60,14 +62,12 @@ before(async () => {
   server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", String(PORT)], {
     env,
     stdio: ["ignore", "pipe", "pipe"],
-    detached: true,
+    detached: DETACH_SERVER,
+    windowsHide: true,
   });
   server.stdout!.on("data", (d) => (output += d));
   server.stderr!.on("data", (d) => (output += d));
-  for (let i = 0; i < 120; i++) {
-    try { if ((await fetch(`${BASE}/login`)).ok) break; } catch {}
-    await new Promise((r) => setTimeout(r, 1000));
-  }
+  await waitForServer({ url: `${BASE}/login`, child: server, getOutput: () => output, timeoutMs: 240_000, intervalMs: 1000 });
 
   // login real (fluxo do next-auth)
   const csrfRes = await fetch(`${BASE}/api/auth/csrf`);
@@ -85,14 +85,18 @@ before(async () => {
 });
 
 after(async () => {
-  if (server?.pid) {
+  stopServer(server);
+  // Cada passo roda mesmo que o anterior falhe: se o banco estiver fora do ar, o servidor falso
+  // do Cloudinary ainda precisa fechar, senão o processo de teste nunca termina.
+  try {
+    await dbClient?.user.deleteMany({ where: { email: EMAIL } });
+  } finally {
     try {
-      process.kill(-server.pid, "SIGTERM");
-    } catch {}
+      await dbClient?.$disconnect();
+    } finally {
+      await fake?.close();
+    }
   }
-  await dbClient?.user.deleteMany({ where: { email: EMAIL } });
-  await dbClient?.$disconnect();
-  await fake?.close();
 });
 
 describe("POST /api/admin/upload", () => {

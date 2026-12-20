@@ -253,3 +253,28 @@ describe("check-deploy: quando não dá para testar (código 2)", () => {
     }
   });
 });
+
+describe("check-deploy: não derruba o Node no Windows", () => {
+  // No Windows com Node 24, process.exit() depois de um fetch aborta o processo com o código
+  // 3221226505 (libuv: UV_HANDLE_CLOSING) e os testes de código de saída falham. Isso só reproduz
+  // no Windows, então aqui travamos a regra lendo o código do script.
+  const fonte = readFileSync(SCRIPT, "utf8")
+    .split("\n")
+    .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)) // sem comentários
+    .join("\n");
+
+  it("nenhum process.exit() depois do primeiro fetch, a não ser a rede de segurança com timer", () => {
+    const primeiroFetch = fonte.indexOf("fetch(");
+    assert.ok(primeiroFetch > 0, "não achei o fetch no script");
+    const saidas = [...fonte.matchAll(/process\.exit\(/g)].map((m) => m.index as number);
+    assert.ok(saidas.length >= 1);
+    for (const i of saidas.filter((i) => i > primeiroFetch)) {
+      const linha = fonte.slice(fonte.lastIndexOf("\n", i) + 1, fonte.indexOf("\n", i));
+      assert.match(linha, /setTimeout\(.*process\.exit\(.*\)\.unref\(\)/, `process.exit() solto depois do fetch: ${linha.trim()}`);
+    }
+  });
+
+  it("o código de saída é definido por process.exitCode", () => {
+    assert.match(fonte, /process\.exitCode = /);
+  });
+});

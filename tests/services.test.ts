@@ -183,9 +183,14 @@ describe("cliente do Cloudinary (servidor falso, assinatura conferida)", () => {
 describe("imagens em uso (banco real de teste)", () => {
   it("encontra capa, foto de autor, miniatura e imagem de seção; ignora caminhos locais", async () => {
     const mk = (n: string) => `https://res.cloudinary.com/${CLOUD}/image/upload/v1/arlivre/${n}.webp`;
-    const book = await db.book.findFirstOrThrow();
-    const author = await db.author.findFirstOrThrow();
-    const article = await db.article.findFirstOrThrow();
+    // Só registros REAIS (o mais antigo de cada tabela). Os testes dos outros arquivos rodam em
+    // paralelo e criam/apagam registros "Zz ..."; pegar um deles fazia o `finally` abaixo falhar
+    // quando o outro teste o apagava no meio.
+    const real = { startsWith: "Zz" };
+    const byId = { id: "asc" } as const;
+    const book = await db.book.findFirstOrThrow({ where: { NOT: { title: real } }, orderBy: byId });
+    const author = await db.author.findFirstOrThrow({ where: { NOT: { name: real } }, orderBy: byId });
+    const article = await db.article.findFirstOrThrow({ where: { NOT: { title: real } }, orderBy: byId });
     const before = { b: book.coverImage, a: author.photo, t: article.thumbnail, s: article.sections };
     try {
       await db.book.update({ where: { id: book.id }, data: { coverImage: mk("capa") } });

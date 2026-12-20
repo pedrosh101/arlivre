@@ -8,6 +8,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import http from "node:http";
 import { existsSync } from "node:fs";
 import { after, before, describe, it } from "node:test";
+import { DETACH_SERVER, stopServer, waitForServer } from "./server-helpers";
 
 const PORT = 3301, BASE = `http://localhost:${PORT}`;
 const EMAIL = "teste-livros@arlivre.test", PASS = "senha-de-teste-12345";
@@ -134,14 +135,12 @@ before(async () => {
   server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], {
     env: { ...process.env, NODE_ENV: "production" } as NodeJS.ProcessEnv,
     stdio: ["ignore", "pipe", "pipe"],
-    detached: true,
+    detached: DETACH_SERVER,
+    windowsHide: true,
   });
   server.stdout!.on("data", (d) => (output += d));
   server.stderr!.on("data", (d) => (output += d));
-  for (let i = 0; i < 60; i++) {
-    try { if ((await fetch(`${BASE}/login`)).ok) break; } catch {}
-    await new Promise((r) => setTimeout(r, 500));
-  }
+  await waitForServer({ url: `${BASE}/login`, child: server, getOutput: () => output, timeoutMs: 30_000 });
 
   const csrfRes = await fetch(`${BASE}/api/auth/csrf`);
   const jar = csrfRes.headers.getSetCookie().map((c) => c.split(";")[0]);
@@ -157,14 +156,13 @@ before(async () => {
 });
 
 after(async () => {
-  if (server?.pid) {
-    try {
-      process.kill(-server.pid, "SIGTERM");
-    } catch {}
+  stopServer(server);
+  try {
+    await db?.book.deleteMany({ where: { title: { startsWith: PREFIX } } });
+    await db?.user.deleteMany({ where: { email: EMAIL } });
+  } finally {
+    await db?.$disconnect();
   }
-  await db?.book.deleteMany({ where: { title: { startsWith: PREFIX } } });
-  await db?.user.deleteMany({ where: { email: EMAIL } });
-  await db?.$disconnect();
 });
 
 describe("site público: endereços dos livros", () => {
