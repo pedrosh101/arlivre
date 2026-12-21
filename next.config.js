@@ -22,10 +22,12 @@ const csp = [
   "frame-ancestors 'none'",
 ].join("; ");
 
-// MODO DA CSP: começa só OBSERVANDO ("Report-Only"): o navegador não bloqueia nada, apenas
-// avisa no console (F12) o que bloquearia. Depois de conferir no deploy de teste que não há
-// avisos, troque para "Content-Security-Policy" para passar a bloquear de verdade.
-const CSP_HEADER = "Content-Security-Policy-Report-Only";
+// MODO DA CSP: em PRODUÇÃO ela BLOQUEIA ("Content-Security-Policy"): foi conferido no deploy de
+// teste, com o console (F12) limpo na home, num livro, numa notícia e no painel. Em desenvolvimento
+// só OBSERVA ("Report-Only", avisa no console sem bloquear), para a recarga automática do Next
+// (que abre conexões próprias) nunca atrapalhar o trabalho. Se uma página nova precisar de
+// outra origem, confira o console no deploy ANTES de publicar: em produção o navegador bloqueia.
+const CSP_HEADER = isDev ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy";
 
 // Cabeçalhos de segurança do site inteiro.
 const siteWide = [

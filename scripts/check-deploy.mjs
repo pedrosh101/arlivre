@@ -246,7 +246,6 @@ async function main() {
       else registrar("cabecalhos", false, `${nome}: ${valor ?? "(ausente)"}  (esperado: ${esperado})`);
     }
   }
-  const cspDe = (res) => tem(res, "content-security-policy") ?? tem(res, "content-security-policy-report-only");
   const regrasSite = [
     { nome: "x-content-type-options", ok: (v) => v.toLowerCase() === "nosniff", esperado: "nosniff" },
     { nome: "x-frame-options", ok: (v) => v.toUpperCase() === "DENY", esperado: "DENY" },
@@ -262,10 +261,13 @@ async function main() {
   }
   conferirCabecalhos(`Cabeçalhos da home${ehHttps ? "" : " (http: HSTS não conferido)"}:`, home.res, regrasSite);
   {
-    const csp = cspDe(home.res);
-    const modo = tem(home.res, "content-security-policy") ? "bloqueando" : "só observando (Report-Only)";
-    const bom = Boolean(csp) && /default-src 'self'/.test(csp) && /frame-ancestors 'none'/.test(csp) && /object-src 'none'/.test(csp);
-    registrar("cabecalhos", bom, bom ? `content-security-policy: presente, modo ${modo}` : "content-security-policy: ausente ou incompleta (esperado: default-src 'self', frame-ancestors 'none', object-src 'none')");
+    // Em produção a CSP precisa BLOQUEAR. "Report-Only" só avisa no console e não protege nada.
+    const csp = tem(home.res, "content-security-policy");
+    const soObserva = tem(home.res, "content-security-policy-report-only");
+    const completa = Boolean(csp) && /default-src 'self'/.test(csp) && /frame-ancestors 'none'/.test(csp) && /object-src 'none'/.test(csp);
+    if (completa) registrar("cabecalhos", true, "content-security-policy: presente, bloqueando");
+    else if (!csp && soObserva) registrar("cabecalhos", false, "content-security-policy: só em modo de observação (Report-Only): o navegador NÃO está bloqueando nada. Esperado: Content-Security-Policy");
+    else registrar("cabecalhos", false, "content-security-policy: ausente ou incompleta (esperado: default-src 'self', frame-ancestors 'none', object-src 'none')");
   }
 
   const login = await pedir("/login");

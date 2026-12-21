@@ -3,6 +3,7 @@
  * Rodar: npm run test:seguranca
  */
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -204,6 +205,7 @@ describe("cabeçalhos de segurança (next.config.js, em produção)", () => {
     const site = regras.find((r) => r.source === "/:path*")!;
     const csp = site.headers.find((h) => /^Content-Security-Policy/.test(h.key));
     assert.ok(csp, "falta a CSP");
+    assert.equal(csp.key, "Content-Security-Policy", "em produção a CSP precisa BLOQUEAR, não só observar (Report-Only)");
     for (const parte of [
       "default-src 'self'",
       "object-src 'none'",
@@ -228,9 +230,25 @@ describe("cabeçalhos de segurança (next.config.js, em produção)", () => {
       assert.equal(valor(r, "Referrer-Policy"), "same-origin");
       assert.equal(valor(r, "X-Robots-Tag"), "noindex, nofollow");
       assert.equal(valor(r, "X-Frame-Options"), "DENY");
-      assert.ok(r.headers.some((h) => /^Content-Security-Policy/.test(h.key)));
+      assert.ok(r.headers.some((h) => h.key === "Content-Security-Policy"), `${source}: CSP precisa bloquear`);
       const chaves = r.headers.map((h) => h.key);
       assert.equal(new Set(chaves).size, chaves.length, "chave de cabeçalho repetida");
     }
+  });
+});
+
+describe("CSP em desenvolvimento só observa (a recarga automática do Next não pode ser bloqueada)", () => {
+  it("com NODE_ENV=development: Report-Only e 'unsafe-eval' só aqui", () => {
+    const saida = execFileSync(
+      process.execPath,
+      ["-e", "require('./next.config.js').headers().then((r) => console.log(JSON.stringify(r)))"],
+      { env: { ...process.env, NODE_ENV: "development" }, encoding: "utf8" },
+    );
+    const regras = JSON.parse(saida) as { source: string; headers: { key: string; value: string }[] }[];
+    const site = regras.find((r) => r.source === "/:path*")!;
+    const chaves = site.headers.filter((h) => /^Content-Security-Policy/.test(h.key));
+    assert.equal(chaves.length, 1);
+    assert.equal(chaves[0].key, "Content-Security-Policy-Report-Only");
+    assert.ok(chaves[0].value.includes("'unsafe-eval'"));
   });
 });

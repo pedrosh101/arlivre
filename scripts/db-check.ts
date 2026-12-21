@@ -33,6 +33,14 @@ async function main() {
   console.log(`DATABASE_URL da sessão: ${definida ? "DEFINIDA" : "NÃO definida (usando o localhost padrão dos testes)"}`);
   console.log(`  host: ${url.hostname}   banco: ${url.pathname.slice(1)}   sslmode: ${url.searchParams.get("sslmode") ?? "(nenhum)"}`);
 
+  const ssl = url.searchParams.get("sslmode");
+  if (definida && ssl !== "verify-full") {
+    console.log(
+      `  DICA: sslmode=${ssl ?? "(nenhum)"}. Troque para sslmode=verify-full na DATABASE_URL e na DIRECT_URL:\n` +
+        "        o comportamento de hoje já é esse, mas a escrita explícita some com o aviso do 'pg' e não muda numa versão futura.",
+    );
+  }
+
   const { db } = await import("../src/server/db");
   const passos: [string, () => Promise<unknown>][] = [
     ["conexão e identidade", () => db.$queryRawUnsafe("select current_database()::text as banco, current_user::text as papel")],
@@ -48,6 +56,37 @@ async function main() {
     } catch (e) {
       console.log(`FALHA  ${nome}:\n${JSON.stringify(abrir(e), null, 2).replace(/^/gm, "         ")}`);
     }
+  }
+
+  // Este usuário do banco consegue mexer na ESTRUTURA (criar/alterar tabelas)? O site não deveria.
+  // Cada tentativa roda dentro de uma transação que é sempre desfeita: nada é gravado.
+  const sondas: [string, string][] = [
+    ["criar tabela", "CREATE TABLE _sonda_arlivre (x int)"],
+    ["alterar tabela", 'ALTER TABLE "Author" ADD COLUMN _sonda_arlivre int'],
+  ];
+  const conseguiu: string[] = [];
+  for (const [nome, sql] of sondas) {
+    let executou = false;
+    try {
+      await db.$transaction(async (tx) => {
+        await tx.$executeRawUnsafe("SET LOCAL lock_timeout = '2s'");
+        await tx.$executeRawUnsafe(sql);
+        executou = true;
+        throw new Error("desfazer"); // força o rollback
+      });
+    } catch {
+      // esperado: ou foi negado, ou nós mesmos desfizemos
+    }
+    if (executou) conseguiu.push(nome);
+  }
+  if (conseguiu.length === 0) {
+    console.log("OK     estrutura protegida: este usuário do banco NÃO consegue criar nem alterar tabelas");
+  } else {
+    console.log(
+      `ATENÇÃO  este usuário do banco consegue: ${conseguiu.join(" e ")}. É o usuário dono do banco.\n` +
+        "         Para o SITE (DATABASE_URL) o ideal é um usuário só com leitura/gravação de dados:\n" +
+        "         veja scripts/neon-app-role.sql. Para migrations (DIRECT_URL) o dono é o certo.",
+    );
   }
   await db.$disconnect();
 }

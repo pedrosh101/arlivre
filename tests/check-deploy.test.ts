@@ -28,6 +28,7 @@ type Defeito =
   | "hsts-curto" // max-age de 60 segundos
   | "sem-csp"
   | "csp-fraca"
+  | "csp-so-observando" // CSP só em Report-Only: não bloqueia nada
   | "login-cacheavel"
   | "login-cache-publico" // Cache-Control: public, max-age=3600
   | "html-redirect-outro" // 200 com meta refresh para outro lugar (não /login)
@@ -41,7 +42,7 @@ const SITE: Record<string, string> = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
   "Strict-Transport-Security": "max-age=31536000",
-  "Content-Security-Policy-Report-Only": "default-src 'self'; object-src 'none'; frame-ancestors 'none'",
+  "Content-Security-Policy": "default-src 'self'; object-src 'none'; frame-ancestors 'none'",
 };
 const RESTRITA: Record<string, string> = {
   ...SITE,
@@ -62,8 +63,12 @@ function criarServidor(defeito: Defeito, https = false): Promise<{ server: Serve
       const h = { ...extra };
       if (defeito === "sem-hsts") delete h["Strict-Transport-Security"];
       if (defeito === "hsts-curto") h["Strict-Transport-Security"] = "max-age=60";
-      if (defeito === "sem-csp") delete h["Content-Security-Policy-Report-Only"];
-      if (defeito === "csp-fraca") h["Content-Security-Policy-Report-Only"] = "default-src *";
+      if (defeito === "sem-csp") delete h["Content-Security-Policy"];
+      if (defeito === "csp-fraca") h["Content-Security-Policy"] = "default-src *";
+      if (defeito === "csp-so-observando") {
+        h["Content-Security-Policy-Report-Only"] = h["Content-Security-Policy"];
+        delete h["Content-Security-Policy"];
+      }
       if (defeito === "login-cacheavel" && path === "/login") delete h["Cache-Control"];
       if (defeito === "login-cache-publico" && path === "/login") h["Cache-Control"] = "public, max-age=3600";
       return h;
@@ -142,6 +147,7 @@ describe("check-deploy: servidor correto", () => {
     const r = await contra("nenhum");
     assert.equal(r.code, 0, r.out);
     assert.match(r.out, /RESULTADO: tudo certo/);
+    assert.match(r.out, /OK {5}content-security-policy: presente, bloqueando/);
     assert.doesNotMatch(r.out, /FALHA/);
   });
 
@@ -169,6 +175,7 @@ describe("check-deploy: cada defeito reprova (código 1) e aponta o lugar", () =
     ["upload-get-ok", /FALHA {2}GET {2}\/api\/admin\/upload/],
     ["sem-csp", /FALHA {2}content-security-policy: ausente ou incompleta/],
     ["csp-fraca", /FALHA {2}content-security-policy: ausente ou incompleta/],
+    ["csp-so-observando", /FALHA {2}content-security-policy: só em modo de observação \(Report-Only\)/],
     ["login-cacheavel", /FALHA {2}cache-control: \(ausente\)/],
     ["login-cache-publico", /FALHA {2}cache-control: public, max-age=3600/],
     ["html-redirect-outro", /FALHA {2}GET {2}\/admin\/livros {2}-> {2}200: A PÁGINA ABRIU SEM LOGIN/],
