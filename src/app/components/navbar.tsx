@@ -11,29 +11,14 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 import { Menu, X } from "lucide-react";
+import type { MenuCollection } from "../../../types/index";
 
-const Navbar = () => {
+const Navbar = ({ collections }: { collections: MenuCollection[] }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const dropdownLinks = {
-    colecoes: [
-      {
-        href: "/colecoes/narrar-cartografar",
-        label: "Narrar, Cartografar (Narrativas)",
-      },
-      {
-        href: "/colecoes/mutacoes-em-tempo-presente",
-        label: "Mutações em Tempo Presente (Ensaios)",
-      },
-      {
-        href: "/colecoes/ambulante",
-        label: "Ambulante (Escritas Performáticas)",
-      },
-      {
-        href: "/colecoes/poesia-vida-linguagem",
-        label: "Poesia, Vida, Linguagem",
-      },
-    ],
+    // Vem do banco (painel > Coleções): texto, ordem e quais aparecem no menu.
+    colecoes: collections.map((c) => ({ href: `/colecoes/${c.slug}`, label: c.label })),
     sobre: [
       { href: "/ar-livre", label: "Apresentação" },
       { href: "/autores", label: "Autores" },

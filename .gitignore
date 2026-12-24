@@ -1,6 +1,7 @@
 # Variáveis de ambiente
 .env
 .env*.local
+.env.test
 
 # Dependências e builds (causadores dos 10k arquivos)
 node_modules/
@@ -11,3 +12,9 @@ build/
 # Vercel e sistema
 .vercel
 .DS_Store
+
+# build do TypeScript
+*.tsbuildinfo
+
+# logs de teste
+*.log

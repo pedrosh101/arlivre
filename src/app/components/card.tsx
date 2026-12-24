@@ -2,14 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 import { Project } from "../../../types/index";
+import { ItalicizedText } from "./italicized-text";
 
 interface ProjectCardProps {
   project: Project;
 }
 
-const italicizeWords = (text: string) => {
-  return text.replace(/exemplo(s)?/gi, "<em>$&</em>");
-};
+const ITALIC_TERMS = ["exemplos", "exemplo"];
 
 const Card: React.FC<ProjectCardProps> = ({ project }) => {
   return (
@@ -17,7 +16,7 @@ const Card: React.FC<ProjectCardProps> = ({ project }) => {
       
       {/* Imagem */}
       <Link
-        href={`/livro/${project.id}`}
+        href={`/livro/${project.slug}`}
         className="relative flex h-56 items-center justify-center overflow-hidden p-4"
       >
         {/* glow discreto */}
@@ -46,13 +45,10 @@ const Card: React.FC<ProjectCardProps> = ({ project }) => {
           </Link>
 
           {/* Título */}
-          <Link href={`/livro/${project.id}`}>
-            <h2
-              className="line-clamp-2 text-lg font-semibold leading-snug transition-colors duration-300 "
-              dangerouslySetInnerHTML={{
-                __html: italicizeWords(project.title),
-              }}
-            />
+          <Link href={`/livro/${project.slug}`}>
+            <h2 className="line-clamp-2 text-lg font-semibold leading-snug transition-colors duration-300 ">
+              <ItalicizedText text={project.title} terms={ITALIC_TERMS} />
+            </h2>
           </Link>
 
           {/* Preço */}
@@ -62,7 +58,7 @@ const Card: React.FC<ProjectCardProps> = ({ project }) => {
         </div>
 
         {/* Botão */}
-        <Link href={`/livro/${project.id}`} className="mt-4">
+        <Link href={`/livro/${project.slug}`} className="mt-4">
           <button className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm font-medium text-white transition-all duration-300 hover:border-clr1 hover:bg-clr1 hover:text-black">
             Comprar
           </button>

@@ -1,9 +1,11 @@
 import { withAuth } from "next-auth/middleware";
 
-// Next 16: "middleware" passou a se chamar "proxy".
-// Protege apenas as rotas listadas no matcher.
+// Primeira barreira: sem cookie de login válido, /admin redireciona para /login.
+// A checagem de verdade (conta ativa, sessão não derrubada) é feita no servidor
+// por requireAdmin(), em cada página e ação.
 export default withAuth({
-  pages: { signIn: "/api/auth/signin" },
+  pages: { signIn: "/login" },
+  callbacks: { authorized: ({ token }) => token?.role === "ADMIN" },
 });
 
-export const config = { matcher: ["/conta"] };
+export const config = { matcher: ["/admin/:path*"] };
