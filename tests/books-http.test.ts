@@ -168,7 +168,8 @@ after(async () => {
 describe("site público: endereços dos livros", () => {
   it("a home e a coleção linkam pelo slug, nunca pelo ID", async () => {
     const home = await (await get("/", { auth: false })).text();
-    assert.ok(home.includes('href="/livro/bebete-bezos"'));
+    // a home mostra só lançamentos, Série Vírus e Revista: o livro 100 não precisa estar nela
+    assert.match(home, /href="\/livro\/[a-z]/);
     assert.ok(!/href="\/livro\/\d+"/.test(home), "sobrou link com ID");
     const col = await db.collection.findFirstOrThrow({ where: { books: { some: { id: 100 } } } });
     const colHtml = await (await get(`/colecoes/${col.slug}`, { auth: false })).text();

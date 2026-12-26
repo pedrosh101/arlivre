@@ -1,71 +1,41 @@
 import Image from "next/image";
 import Link from "next/link";
-import React from "react";
-import { Project } from "../../../types/index";
-import { ItalicizedText } from "./italicized-text";
+import { ArrowRight } from "lucide-react";
 
-interface ProjectCardProps {
-  project: Project;
+interface CardProps {
+  href: string;
+  img: string;
+  title: string;
+  price?: string;
+  action: string;
 }
 
-const ITALIC_TERMS = ["exemplos", "exemplo"];
-
-const Card: React.FC<ProjectCardProps> = ({ project }) => {
+// As informações ficam sempre no HTML. Em telas com mouse elas aparecem no hover
+// (ou com o foco do teclado); em telas de toque, que não têm hover, ficam visíveis.
+export default function Card({ href, img, title, price, action }: CardProps) {
   return (
-    <div className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-black/[0.2] transition-all duration-300 hover:-translate-y-1 hover:border-white/20 hover:bg-white/[0.08] hover:backdrop-blur-md hover:shadow-2xl">
-      
-      {/* Imagem */}
-      <Link
-        href={`/livro/${project.slug}`}
-        className="relative flex h-56 items-center justify-center overflow-hidden p-4"
-      >
-        {/* glow discreto */}
-        <div className="absolute h-28 w-28 rounded-full bg-clr1/0 blur-2xl transition-all duration-500 group-hover:bg-clr1/20" />
-
-        {/* imagem */}
-        <Image
-          src={project.img}
-          alt={project.title}
-          fill
-          className="relative z-10 object-contain p-3 transition-transform duration-500 group-hover:scale-105"
-          sizes="(max-width: 768px) 100vw, 33vw"
-        />
-      </Link>
-
-      {/* Conteúdo */}
-      <div className="flex flex-1 flex-col justify-between px-4 pb-4 text-white">
-        
-        <div className="space-y-1">
-          
-          {/* Categoria */}
-          <Link href={`/colecoes/${project.categorylink}`}>
-            <span className="text-[11px] uppercase tracking-[0.15em] text-clr1 transition-opacity hover:opacity-100 group-hover:text-white">
-              {project.category}
-            </span>
-          </Link>
-
-          {/* Título */}
-          <Link href={`/livro/${project.slug}`}>
-            <h2 className="line-clamp-2 text-lg font-semibold leading-snug transition-colors duration-300 ">
-              <ItalicizedText text={project.title} terms={ITALIC_TERMS} />
-            </h2>
-          </Link>
-
-          {/* Preço */}
-          <p className="pt-1 text-sm text-white/90 ">
-            {project.price}
-          </p>
+    <Link
+      href={href}
+      className="group relative block aspect-[2/3] overflow-hidden bg-black/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime-400"
+    >
+      <Image
+        src={img}
+        alt={title}
+        fill
+        sizes="(max-width: 1024px) 50vw, 25vw"
+        className="object-cover"
+      />
+      <div className="absolute inset-x-0 bottom-0 flex h-1/2 flex-col justify-end bg-gradient-to-t from-clr2 from-35% to-transparent p-3 text-black transition-opacity duration-300 motion-reduce:transition-none [@media(hover:hover)]:opacity-0 group-hover:!opacity-100 group-focus-visible:!opacity-100 sm:p-4">
+        <span className="mb-1 flex items-center gap-1 text-xs font-medium uppercase italic text-lime-300 [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]">
+          {action} <ArrowRight size={14} aria-hidden />
+        </span>
+        <div className="flex flex-wrap items-end justify-between gap-x-3">
+          <h3 className="line-clamp-3 min-w-0 flex-1 text-sm font-bold leading-tight sm:text-base 2xl:text-xl">
+            {title}
+          </h3>
+          {price && <span className="text-sm font-medium">{price}</span>}
         </div>
-
-        {/* Botão */}
-        <Link href={`/livro/${project.slug}`} className="mt-4">
-          <button className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm font-medium text-white transition-all duration-300 hover:border-clr1 hover:bg-clr1 hover:text-black">
-            Comprar
-          </button>
-        </Link>
       </div>
-    </div>
+    </Link>
   );
-};
-
-export default Card;
+}

@@ -62,7 +62,7 @@ function AuthorsClient({ authorInfo }: { authorInfo: AuthorInfo }) {
                 fill="white"
                 fontSize="16px"
                 fontWeight="bold"
-                className="cursor-pointer font-agrandir tracking-wider"
+                className="cursor-pointer tracking-wider"
                 onClick={() => handleAuthorClick(author)}
               >
                 {author}

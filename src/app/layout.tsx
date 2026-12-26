@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import Navbar from "./components/navbar";
 import { listMenuCollections } from "@/server/services/collections";
 
-const inter = Inter({ subsets: ["latin"] });
+const font = Space_Grotesk({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: {
@@ -23,16 +23,12 @@ export default async function RootLayout({
 
   return (
     <html lang="pt-BR">
-      <body className={inter.className}>
+      <body className={font.className}>
         <Navbar collections={menuCollections} />
-        <main className="flex justify-between min-h-screen text-black ">
-          <div className="bg-clr2 w-12 hidden sm:block" />
-          {children}
-          <div className="bg-clr2 w-12 hidden sm:block" />
-        </main>
-        <div className="flex justify-center bg-clr2 text-white font-parag text-sm h-12 items-center">
-          <p>© {new Date().getFullYear()} Ar Livre</p>
-        </div>
+        <main className="flex min-h-screen flex-col text-black">{children}</main>
+        <footer className="bg-lime-400 px-4 py-6 text-center text-sm text-black">
+          © {new Date().getFullYear()} Ar Livre Edições
+        </footer>
       </body>
     </html>
   );

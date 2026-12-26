@@ -16,7 +16,7 @@ const config: Config = {
   		colors: {
   			clr1: '#FFACAC',
   			clr2: '#DB68DB',
-  			clr3: '#313538',
+  			clr3: '#0E1F16',
   			clr4: '#FF0060',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',

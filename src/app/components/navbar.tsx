@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { CONTAINER } from "./backdrop";
 import Image from "next/image";
 import Link from "next/link";
 import LogoNav from "../../../public/img/logonav.png";
@@ -16,6 +17,18 @@ import type { MenuCollection } from "../../../types/index";
 const Navbar = ({ collections }: { collections: MenuCollection[] }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  // Com a gaveta aberta: Esc fecha e a página de trás não rola.
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setIsMobileMenuOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [isMobileMenuOpen]);
+
   const dropdownLinks = {
     // Vem do banco (painel > Coleções): texto, ordem e quais aparecem no menu.
     colecoes: collections.map((c) => ({ href: `/colecoes/${c.slug}`, label: c.label })),
@@ -27,37 +40,27 @@ const Navbar = ({ collections }: { collections: MenuCollection[] }) => {
   };
 
   return (
-    <main className="flex flex-col w-full font-parag text-lg bg-lime-400 text-black">
-      {/* Header */}
-      <div className="flex w-full justify-center items-center text-sm font-agrandir ">
-        <div className="flex w-full justify-center items-center ">
-          <h1 className="block cursor-default tracking-wider">Ar Livre</h1>
-          <Link href="/" className="w-fit">
-            <Image
-              src={LogoNav}
-              alt="arlivre"
-              height={190}
-              width={100}
-              className="py-6"
-            />
-          </Link>
-          <h1 className="block pl-1 cursor-default tracking-wider">Edições</h1>
-        </div>
+    <header className="w-full bg-lime-400 text-black">
+      <div className={`${CONTAINER} flex items-center justify-between gap-6 py-3`}>
+        <Link href="/" aria-label="Ar Livre Edições, página inicial">
+          <Image src={LogoNav} alt="" width={64} height={122} className="h-12 w-auto" />
+        </Link>
         <button
-          className="lg:hidden mr-4"
+          className="lg:hidden"
+          aria-label={isMobileMenuOpen ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={isMobileMenuOpen}
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
         >
           {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
-      </div>
 
       {/* Desktop Menu */}
-      <nav className="hidden lg:flex justify-center space-x-16 bg-clr2 text-white py-4">
+      <nav className="hidden items-center gap-12 text-sm font-medium lg:flex">
         <DropdownMenu>
-          <DropdownMenuTrigger className="hover:text-gray-200 cursor-pointer">
+          <DropdownMenuTrigger className="cursor-pointer hover:underline underline-offset-4">
             Coleções
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="bg-clr2 text-white w-96 py-2 mt-1 rounded shadow-lg">
+          <DropdownMenuContent className="bg-clr3 text-white w-96 py-2 mt-1 rounded shadow-lg">
             {dropdownLinks.colecoes.map((link, index) => (
               <DropdownMenuItem key={index} asChild>
                 <Link
@@ -71,19 +74,19 @@ const Navbar = ({ collections }: { collections: MenuCollection[] }) => {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <Link href="/colecoes/virus" className="hover:text-gray-200">
+        <Link href="/colecoes/virus" className="underline-offset-4 hover:underline">
           Série Vírus (Editora Córrego)
         </Link>
 
-        <Link href="/revista" className="hover:text-gray-200">
+        <Link href="/revista" className="underline-offset-4 hover:underline">
           Revista Ar Livre
         </Link>
 
         <DropdownMenu>
-          <DropdownMenuTrigger className="hover:text-gray-200 cursor-pointer">
+          <DropdownMenuTrigger className="cursor-pointer hover:underline underline-offset-4">
             Sobre
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="bg-clr2 text-white w-40 py-2 mt-1 rounded shadow-lg">
+          <DropdownMenuContent className="bg-clr3 text-white w-40 py-2 mt-1 rounded shadow-lg">
             {dropdownLinks.sobre.map((link, index) => (
               <DropdownMenuItem key={index} asChild>
                 <Link
@@ -97,10 +100,29 @@ const Navbar = ({ collections }: { collections: MenuCollection[] }) => {
           </DropdownMenuContent>
         </DropdownMenu>
       </nav>
+      </div>
 
       {/* Mobile Menu */}
-      {isMobileMenuOpen && (
-        <nav className="lg:hidden flex flex-col bg-clr2 text-white py-4 space-y-6">
+      <div
+        className={`fixed inset-0 z-50 transition-[visibility] duration-300 lg:hidden ${isMobileMenuOpen ? "visible" : "invisible"}`}
+      >
+        <div
+          aria-hidden
+          onClick={() => setIsMobileMenuOpen(false)}
+          className={`absolute inset-0 bg-black/60 transition-opacity duration-300 ${isMobileMenuOpen ? "opacity-100" : "opacity-0"}`}
+        />
+        <nav
+          aria-label="Menu"
+          onClick={(e) => (e.target as HTMLElement).closest("a") && setIsMobileMenuOpen(false)}
+          className={`absolute inset-y-0 left-0 flex w-4/5 max-w-sm flex-col space-y-6 overflow-y-auto bg-clr3 py-4 text-white shadow-2xl transition-transform duration-300 ease-out motion-reduce:transition-none ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}
+        >
+          <button
+            aria-label="Fechar menu"
+            className="self-end px-4"
+            onClick={() => setIsMobileMenuOpen(false)}
+          >
+            <X size={24} />
+          </button>
           <div>
             <span className="block px-4 py-2 font-semibold">Coleções</span>
             {dropdownLinks.colecoes.map((link, index) => (
@@ -138,8 +160,8 @@ const Navbar = ({ collections }: { collections: MenuCollection[] }) => {
             ))}
           </div>
         </nav>
-      )}
-    </main>
+      </div>
+    </header>
   );
 };
 
