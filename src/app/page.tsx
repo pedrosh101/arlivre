@@ -13,14 +13,14 @@ function Section({ title, more, children }: { title: string; more?: string; chil
   return (
     <section>
       <div className="mb-5 flex items-baseline justify-between gap-4 border-b border-lime-400/30 pb-2">
-        <h2 className="text-xl font-bold text-lime-400 2xl:text-3xl">{title}</h2>
+        <h2 className="text-xl font-bold text-lime-400">{title}</h2>
         {more && (
           <Link href={more} className="text-sm underline-offset-4 hover:underline">
             Ver todos
           </Link>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-4 sm:gap-8 lg:grid-cols-4 2xl:gap-12">{children}</div>
+      <div className="grid grid-cols-2 gap-4 sm:gap-8 lg:grid-cols-4">{children}</div>
     </section>
   );
 }
@@ -49,7 +49,7 @@ export default async function Home() {
   return (
     <Backdrop>
       <h1 className="sr-only">Editora Ar Livre</h1>
-      <div className={`${CONTAINER} flex flex-col gap-10 py-8 2xl:gap-16 2xl:py-12`}>
+      <div className={`${CONTAINER} flex flex-col gap-10 py-8`}>
         {livros.length > 0 && (
           <Section title="Lançamentos">{livros.slice(0, 4).map(bookCard)}</Section>
         )}

@@ -3,11 +3,14 @@ import React, { useState } from "react";
 
 import { motion, type Variants } from "framer-motion";
 import Image from "next/image";
+import Backdrop from "../components/backdrop";
 import { AuthorInfo } from "../../../types/index";
 
 
 function AuthorsClient({ authorInfo }: { authorInfo: AuthorInfo }) {
   const [selectedAuthor, setSelectedAuthor] = useState<string | null>(null);
+
+  const autor = selectedAuthor ? authorInfo[selectedAuthor] : null;
 
   // A ordem vem do banco (campo "ordem" de cada autor em destaque).
   const authors = Object.keys(authorInfo);
@@ -72,28 +75,24 @@ function AuthorsClient({ authorInfo }: { authorInfo: AuthorInfo }) {
         </div>
 
         {/* Lado direito */}
-        <div className="flex-1 bg-clr3 text-white p-8 flex flex-col  justify-center">
-          {selectedAuthor ? (
-            <div className="flex flex-col items-center space-y-4">
-              {authorInfo[selectedAuthor].image && (
-                <div className="relative h-64 w-64 rounded-full overflow-hidden">
-                  <Image
-                    src={authorInfo[selectedAuthor].image}
-                    alt={selectedAuthor}
-                    fill
-                    sizes="256px"
-                    className="object-cover"
-                  />
-                </div>
+        <div className="flex flex-1">
+          <Backdrop>
+            <div className="flex h-full min-h-[60vh] items-center justify-center p-6 sm:p-10" aria-live="polite">
+              {autor ? (
+                <article className="w-full max-w-xl border-l-4 border-clr2 bg-clr3/90 p-6 sm:p-10">
+                  {autor.image && (
+                    <div className="relative mb-6 h-48 w-48 overflow-hidden rounded-full border-2 border-lime-400">
+                      <Image src={autor.image} alt={autor.name} fill sizes="192px" className="object-cover" />
+                    </div>
+                  )}
+                  <h2 className="mb-4 text-3xl font-bold text-lime-400">{autor.name}</h2>
+                  <p className="text-base leading-relaxed">{autor.text}</p>
+                </article>
+              ) : (
+                <p className="text-xl text-white">Escolha um autor para ler sobre ele.</p>
               )}
-              <h1 className="text-3xl mb-4">
-                {authorInfo[selectedAuthor].name}
-              </h1>
-              <p className="text-base">{authorInfo[selectedAuthor].text}</p>
             </div>
-          ) : (
-            ""
-          )}
+          </Backdrop>
         </div>
       </main>
     </>

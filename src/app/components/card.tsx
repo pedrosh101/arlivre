@@ -30,7 +30,7 @@ export default function Card({ href, img, title, price, action }: CardProps) {
           {action} <ArrowRight size={14} aria-hidden />
         </span>
         <div className="flex flex-wrap items-end justify-between gap-x-3">
-          <h3 className="line-clamp-3 min-w-0 flex-1 text-sm font-bold leading-tight sm:text-base 2xl:text-xl">
+          <h3 className="line-clamp-3 min-w-0 flex-1 text-sm font-bold leading-tight sm:text-base">
             {title}
           </h3>
           {price && <span className="text-sm font-medium">{price}</span>}

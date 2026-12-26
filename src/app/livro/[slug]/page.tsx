@@ -18,6 +18,11 @@ export async function generateStaticParams() {
 
 const ITALIC_TERMS = ["exemplos", "exemplo", "poeticidade", "exemplaridade"];
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const livro = await getPublishedBook((await params).slug);
+  return { title: livro?.title };
+}
+
 const Livro = async ({ params }: { params: Promise<{ slug: string }> }) => {
   const { slug } = await params;
 
@@ -36,9 +41,9 @@ const Livro = async ({ params }: { params: Promise<{ slug: string }> }) => {
 
   return (
     <div className="w-full flex-1 bg-clr3 text-white">
-      <div className={`${CONTAINER} py-10 2xl:py-16`}>
+      <div className={`${CONTAINER} py-10`}>
         <div className="grid gap-10 md:grid-cols-[2fr_3fr] lg:gap-20">
-          <div className="relative mx-auto aspect-[2/3] w-full max-w-sm self-start 2xl:max-w-lg">
+          <div className="relative mx-auto aspect-[2/3] w-full max-w-sm self-start">
             <Image src={livro.img} alt={`Capa de ${livro.title}`} fill priority sizes="(max-width: 768px) 100vw, 40vw" className="object-contain drop-shadow-2xl" />
           </div>
           <div>
@@ -49,7 +54,7 @@ const Livro = async ({ params }: { params: Promise<{ slug: string }> }) => {
               <ItalicizedText text={livro.title} terms={ITALIC_TERMS} />
             </h1>
             <p className="mt-3 text-lg text-white/80">{livro.author}</p>
-            {livro.price && <p className="mt-6 text-3xl font-bold text-clr2">{livro.price}</p>}
+            {livro.price && <p className="mt-6 text-3xl font-bold">{livro.price}</p>}
             <div className="mt-6 flex flex-wrap gap-3">
               {livro.buy && (
                 <a href={livro.buy} target="_blank" rel="noopener noreferrer" className={`${botao} bg-lime-400 text-black hover:bg-lime-300`}>
@@ -62,7 +67,7 @@ const Livro = async ({ params }: { params: Promise<{ slug: string }> }) => {
                 </a>
               )}
             </div>
-            <p className="mt-10 max-w-prose whitespace-pre-line leading-relaxed text-white/90 2xl:text-lg">
+            <p className="mt-10 max-w-prose whitespace-pre-line leading-relaxed text-white/90">
               <ItalicizedText text={livro.description} terms={ITALIC_TERMS} />
             </p>
             <dl className="mt-8 flex gap-12 border-t border-white/15 pt-5">

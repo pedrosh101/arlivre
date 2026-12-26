@@ -114,7 +114,7 @@ const Navbar = ({ collections }: { collections: MenuCollection[] }) => {
         <nav
           aria-label="Menu"
           onClick={(e) => (e.target as HTMLElement).closest("a") && setIsMobileMenuOpen(false)}
-          className={`absolute inset-y-0 left-0 flex w-4/5 max-w-sm flex-col space-y-6 overflow-y-auto bg-clr3 py-4 text-white shadow-2xl transition-transform duration-300 ease-out motion-reduce:transition-none ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}
+          className={`absolute inset-y-0 right-0 flex w-4/5 max-w-sm flex-col space-y-6 overflow-y-auto bg-clr3 py-4 text-white shadow-2xl transition-transform duration-300 ease-out motion-reduce:transition-none ${isMobileMenuOpen ? "translate-x-0" : "translate-x-full"}`}
         >
           <button
             aria-label="Fechar menu"

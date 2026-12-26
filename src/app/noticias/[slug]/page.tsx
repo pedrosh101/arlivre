@@ -14,6 +14,11 @@ export async function generateStaticParams() {
   return slugs.map((slug) => ({ slug }));
 }
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const noticia = await getPublishedArticle((await params).slug);
+  return { title: noticia?.title };
+}
+
 const Noticia = async ({ params }: { params: Promise<{ slug: string }> }) => {
   // As URLs antigas (/noticias/1) são redirecionadas pelo next.config.js, antes de chegar aqui.
   const { slug } = await params;
