@@ -1,5 +1,5 @@
-import Image from "next/image";
-import Link from "next/link";
+import Card from "@/app/components/card";
+import Backdrop, { CONTAINER } from "@/app/components/backdrop";
 import { notFound } from "next/navigation";
 import { listPublishedBooksByCollection } from "@/server/services/books";
 import { getCollectionBySlug, listCollectionSlugs } from "@/server/services/collections";
@@ -15,6 +15,11 @@ export async function generateStaticParams() {
   return slugs.map((slug) => ({ id: String(slug) }));
 }
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const colecao = await getCollectionBySlug((await params).id);
+  return { title: colecao?.title };
+}
+
 const Colecoes = async ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
   const colecao = await getCollectionBySlug(id);
@@ -22,39 +27,22 @@ const Colecoes = async ({ params }: { params: Promise<{ id: string }> }) => {
   const correspondentes = await listPublishedBooksByCollection(id);
 
   return (
-    <>
-      <main className="flex w-full min-h-screen text-white bg-clr3 justify-center">
-        <div className="flex flex-col sm:w-3/5 sm:my-16 my-10 px-4 sm:px-0">
-          {colecao && (
-            <>
-              <h1 className="text-5xl font-tt">{colecao.title}</h1>
-              <div className="bg-clr2 p-px my-8 w-1/2"></div>
-              <p className="font-light text-base tracking-wide">
-                {colecao.texto}
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 mt-12 gap-8">
-                {correspondentes.map((project) => (
-                  <div
-                    key={project.id}
-                    className="relative h-72 sm:mt-0 mr-4 mb-4"
-                  >
-                    <Link href={`/livro/${project.slug}`}>
-                      <Image
-                        src={project.img}
-                        alt={`Image ${project.id}`}
-                        fill
-                        sizes="(max-width: 768px) 50vw, 25vw"
-                        className="object-contain transition-opacity duration-700"
-                      />
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
+    <div className="w-full flex-1 bg-clr3 text-white">
+      <header className="border-b border-lime-400/30">
+        <Backdrop>
+        <div className={`${CONTAINER} grid gap-6 py-12 lg:grid-cols-[2fr_3fr] lg:gap-16`}>
+          <h1 className="text-4xl font-bold leading-tight text-lime-400 lg:text-5xl">{colecao.title}</h1>
+          <p className="max-w-prose leading-relaxed text-white/85">{colecao.texto}</p>
         </div>
-      </main>
-    </>
+        </Backdrop>
+      </header>
+      <div className={`${CONTAINER} grid grid-cols-2 gap-4 py-10 sm:gap-8 lg:grid-cols-4`}>
+        {correspondentes.map((l) => (
+          <Card key={l.id} href={`/livro/${l.slug}`} img={l.img} title={l.title} price={l.price} action="Ver livro" />
+        ))}
+        {correspondentes.length === 0 && <p className="col-span-full">Nenhum livro publicado nesta coleção ainda.</p>}
+      </div>
+    </div>
   );
 };
 

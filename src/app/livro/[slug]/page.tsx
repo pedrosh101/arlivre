@@ -1,6 +1,8 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { getPublishedBook, listPublishedBookSlugs } from "@/server/services/books";
+import Card from "@/app/components/card";
+import { CONTAINER } from "@/app/components/backdrop";
+import { getPublishedBook, listPublishedBookSlugs, listPublishedBooksByCollection } from "@/server/services/books";
 import { ItalicizedText } from "@/app/components/italicized-text";
 
 import Link from "next/link";
@@ -16,89 +18,80 @@ export async function generateStaticParams() {
 
 const ITALIC_TERMS = ["exemplos", "exemplo", "poeticidade", "exemplaridade"];
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const livro = await getPublishedBook((await params).slug);
+  return { title: livro?.title };
+}
+
 const Livro = async ({ params }: { params: Promise<{ slug: string }> }) => {
   const { slug } = await params;
 
   const livro = await getPublishedBook(slug);
   if (!livro) notFound();
 
+  const relacionados = (await listPublishedBooksByCollection(livro.categorylink))
+    .filter((l) => l.id !== livro.id)
+    .reverse()
+    .slice(0, 4);
+  const detalhes = [
+    ["Ano", livro.ano],
+    ["Páginas", livro.pag],
+  ].filter(([, valor]) => valor);
+  const botao = "rounded-full px-6 py-3 text-sm font-bold transition-colors";
+
   return (
-    <>
-      <main className="flex w-full min-h-screen text-white bg-clr3 justify-center">
-        <div className="flex flex-col sm:w-3/5 sm:my-16 my-10 px-4">
-          <div className="flex sm:flex-row flex-col h-5/6 sm:space-x-24">
-            {/* left */}
-            <div className="flex sm:w-2/5 sm:h-full h-72 sm:mb-0 mb-8">
-              <div className="relative w-96">
-                <Image
-                  src={livro.img}
-                  alt="img"
-                  fill
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                  className="object-contain sm:object-top"
-                />
-              </div>
-            </div>
-            {/* right */}
-            <div className="flex flex-col sm:w-3/5 space-y-4 px-4 lg:px-0">
-              <h1 className="text-4xl">
-                <ItalicizedText text={livro?.title || ""} terms={ITALIC_TERMS} />
-              </h1>
-
-              <h1 className="text-base font-semibold">{livro?.author}</h1>
-              <h1 className="text-base pb-4">
-                <ItalicizedText text={livro?.description || ""} terms={ITALIC_TERMS} />
-              </h1>
-              <div className="flex gap-4">
-
-              {livro?.buy && livro.buy.trim() !== "" && (
-                <a href={livro.buy} target="_blank" rel="noopener noreferrer">
-                  <button className="bg-clr1 hover:bg-pink-400 text-black py-2 px-4 rounded-sm w-fit shadow-md">
-                    Comprar
-                  </button>
+    <div className="w-full flex-1 bg-clr3 text-white">
+      <div className={`${CONTAINER} py-10`}>
+        <div className="grid gap-10 md:grid-cols-[2fr_3fr] lg:gap-20">
+          <div className="relative mx-auto aspect-[2/3] w-full max-w-sm self-start">
+            <Image src={livro.img} alt={`Capa de ${livro.title}`} fill priority sizes="(max-width: 768px) 100vw, 40vw" className="object-contain drop-shadow-2xl" />
+          </div>
+          <div>
+            <Link href={`/colecoes/${livro.categorylink}`} className="text-sm text-lime-400 underline-offset-4 hover:underline">
+              {livro.category}
+            </Link>
+            <h1 className="mt-2 text-3xl font-bold leading-tight lg:text-5xl">
+              <ItalicizedText text={livro.title} terms={ITALIC_TERMS} />
+            </h1>
+            <p className="mt-3 text-lg text-white/80">{livro.author}</p>
+            {livro.price && <p className="mt-6 text-3xl font-bold">{livro.price}</p>}
+            <div className="mt-6 flex flex-wrap gap-3">
+              {livro.buy && (
+                <a href={livro.buy} target="_blank" rel="noopener noreferrer" className={`${botao} bg-lime-400 text-black hover:bg-lime-300`}>
+                  Comprar
                 </a>
               )}
-
               {livro.whats && (
-                <a href={livro.whats} target="_blank" rel="noopener noreferrer">
-                  <button className="bg-clr1 hover:bg-pink-400 text-black py-2 px-4 rounded-sm w-fit shadow-md">
-                    Adquirir via WhatsApp
-                  </button>
+                <a href={livro.whats} target="_blank" rel="noopener noreferrer" className={`${botao} border border-clr2 hover:bg-clr2 hover:text-black`}>
+                  Adquirir via WhatsApp
                 </a>
               )}
-              </div>
             </div>
+            <p className="mt-10 max-w-prose whitespace-pre-line leading-relaxed text-white/90">
+              <ItalicizedText text={livro.description} terms={ITALIC_TERMS} />
+            </p>
+            <dl className="mt-8 flex gap-12 border-t border-white/15 pt-5">
+              {detalhes.map(([rotulo, valor]) => (
+                <div key={rotulo}>
+                  <dt className="text-sm text-white/60">{rotulo}</dt>
+                  <dd className="font-bold">{valor}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-          {/* info */}
-          <div className="h-0.5 w-full bg-clr2 sm:block hidden mt-12" />
-          <div className="flex sm:flex-row flex-col w-full justify-between sm:text-center sm:py-12 py-8 space-y-2 sm:space-y-0 px-4 lg:px-0">
-            <div>
-              <h1 className="font-semibold text-clr2">Coleção</h1>
-              <Link
-                href={{
-                  pathname: `../colecoes/${livro?.categorylink}`,
-                }}
-              >
-                <h1 className="w-fit">{livro?.category}</h1>
-              </Link>
-            </div>
-            <div>
-              <h1 className="font-semibold text-clr2">Ano</h1>
-              <h1>{livro?.ano}</h1>
-            </div>
-            <div>
-              <h1 className="font-semibold text-clr2">Preço</h1>
-              <h1>{livro?.price}</h1>
-            </div>
-            <div>
-              <h1 className="font-semibold text-clr2">Nº de páginas</h1>
-              <h1>{livro?.pag}</h1>
-            </div>
-          </div>
-          <div className="h-0.5 w-full bg-clr2 sm:block hidden" />
         </div>
-      </main>
-    </>
+        {relacionados.length > 0 && (
+          <section className="mt-20">
+            <h2 className="mb-5 border-b border-lime-400/30 pb-2 text-xl font-bold text-lime-400">Mais desta coleção</h2>
+            <div className="grid grid-cols-2 gap-4 sm:gap-8 lg:grid-cols-4">
+              {relacionados.map((l) => (
+                <Card key={l.id} href={`/livro/${l.slug}`} img={l.img} title={l.title} price={l.price} action="Ver livro" />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
   );
 };
 

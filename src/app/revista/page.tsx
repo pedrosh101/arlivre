@@ -3,6 +3,8 @@ import News from "../components/news";
 
 // Páginas são geradas uma vez e atualizadas a cada hora; o painel (etapas 5-6)
 // vai forçar a atualização imediata ao salvar.
+export const metadata = { title: "Revista Ar Livre" };
+
 export const revalidate = 3600;
 
 const Revista = async () => {
